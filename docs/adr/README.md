@@ -42,3 +42,4 @@ Status is one of _Proposed_, _Accepted_, _Superseded by NNNN_.
 | [0101](0101-raindrop-as-reference-product.md)             | Raindrop.io as the reference product                              | Accepted |
 | [0102](0102-unauthenticated-drop-link.md)                 | Adding bookmarks without signing in: a write-only drop link       | Accepted |
 | [0103](0103-bookmark-duplicates-and-url-normalization.md) | Duplicate bookmarks allowed and flagged, URLs compared normalized | Accepted |
+| [0104](0104-page-metadata-fetch.md)                       | Page metadata: one plain request, in the background, public only  | Accepted |

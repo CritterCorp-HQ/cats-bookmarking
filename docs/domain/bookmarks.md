@@ -5,15 +5,18 @@ categories, metadata, capture and search build on it ([vision](../vision.md)).
 
 ## Fields
 
-| Field         | Notes                                                                                   |
-| ------------- | --------------------------------------------------------------------------------------- |
-| `url`         | As entered (a missing `https://` is added); only `http`/`https`, up to 2048 characters. |
-| `title`       | Optional when saving; then the address without scheme and `www.`. Never empty.          |
-| `description` | Optional, up to 2000 characters. Later filled from the page ([R4](../vision.md)).       |
-| `note`        | Optional, up to 10000 characters. The members' own words.                               |
-| `createdBy`   | The member who saved it; cleared when that account is deleted, the bookmark stays.      |
-| `createdAt`   | Also the sort order: newest first.                                                      |
-| `updatedAt`   |                                                                                         |
+| Field            | Notes                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| `url`            | As entered (a missing `https://` is added); only `http`/`https`, up to 2048 characters. |
+| `title`          | Optional when saving; then the address without scheme and `www.`. Never empty.          |
+| `description`    | Optional, up to 2000 characters. Filled from the page unless a person set it.           |
+| `faviconUrl`     | Icon of the page, hotlinked; read from the page (see below).                            |
+| `imageUrl`       | Preview image of the page (Open Graph / Twitter card), hotlinked.                       |
+| `metadataStatus` | `pending` until the page was read, then `done` or `failed`.                             |
+| `note`           | Optional, up to 10000 characters. The members' own words.                               |
+| `createdBy`      | The member who saved it; cleared when that account is deleted, the bookmark stays.      |
+| `createdAt`      | Also the sort order: newest first.                                                      |
+| `updatedAt`      |                                                                                         |
 
 Bookmarks belong to exactly one collection and are deleted with it
 ([ADR 0027](../adr/0027-workspace-as-isolation-boundary.md)).
@@ -26,16 +29,30 @@ Bookmarks belong to exactly one collection and are deleted with it
 - **Roles:** every member reads; editors and owners add, change and delete. Viewers see no add
   field and no edit buttons.
 
+## Page metadata
+
+After saving (and when the address changes) the server reads the page once in the background and
+fills title, description, icon and preview image ([ADR 0104](../adr/0104-page-metadata-fetch.md),
+`bookmarks/page-fetcher.ts`, `bookmarks/metadata-service.ts`, parser in `packages/core`).
+
+- Saving never waits for it; the list polls while a bookmark is `pending`.
+- A title or description a person entered or changed is never overwritten, also not by "read page
+  again". A fetched title replaces the address-as-title; a page without one leaves it.
+- Only public addresses are fetched; loopback, private and link-local ones (and redirects into
+  them) fail the fetch. Intranet pages therefore get no metadata yet.
+- Limits: 10 s, first 1 MiB, 5 redirects, HTML only. Nothing but the metadata is kept.
+
 ## API
 
 Under `/api/workspaces/:workspaceId/bookmarks` (`apps/server/src/bookmarks/routes.ts`):
 
-| Request               | Role   | Does                                                                      |
-| --------------------- | ------ | ------------------------------------------------------------------------- |
-| `GET /`               | viewer | All bookmarks, newest first, each with `createdByName` and `duplicate`.   |
-| `POST /`              | editor | `{ url, title?, description?, note? }` → 201 with the bookmark.           |
-| `PATCH /:bookmarkId`  | editor | Any of `url`, `title`, `description`, `note`. A blank `title` is ignored. |
-| `DELETE /:bookmarkId` | editor | 204.                                                                      |
+| Request                     | Role   | Does                                                                      |
+| --------------------------- | ------ | ------------------------------------------------------------------------- |
+| `GET /`                     | viewer | All bookmarks, newest first, each with `createdByName` and `duplicate`.   |
+| `POST /`                    | editor | `{ url, title?, description?, note? }` → 201 with the bookmark.           |
+| `PATCH /:bookmarkId`        | editor | Any of `url`, `title`, `description`, `note`. A blank `title` is ignored. |
+| `POST /:bookmarkId/refresh` | editor | Reads the page again → 202 with the bookmark (`metadataStatus: pending`). |
+| `DELETE /:bookmarkId`       | editor | 204.                                                                      |
 
 A bookmark id of another collection is a 404, like one that doesn't exist. The list is not
 paginated yet; it will be when search and filters arrive.
@@ -45,7 +62,8 @@ paginated yet; it will be when search and filters arrive.
 The collection's start page is the bookmark list (`apps/web/src/routes/bookmarks.tsx`): an add
 field on top, below it a compact list (title, host, date, author, description, note; one column
 that works at phone width). The pencil opens a dialog to edit all fields or delete the bookmark.
-Preview images and favicons come with the metadata fetch (R4).
+Each row shows the page's icon next to the title and its preview image at the right; both are
+hidden when they don't load. The edit dialog has "Seite neu einlesen".
 
 ## Demo data
 

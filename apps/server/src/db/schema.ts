@@ -220,6 +220,15 @@ export const bookmarks = pgTable(
     title: text().notNull(),
     description: text(),
     note: text(),
+    /** A person set the title / description: the page fetch (ADR 0104) never overwrites it. */
+    titleEdited: boolean().notNull().default(false),
+    descriptionEdited: boolean().notNull().default(false),
+    /** Hotlinked from the page (ADR 0104). */
+    faviconUrl: text(),
+    imageUrl: text(),
+    /** Page metadata fetch: `pending` until it ran, then `done` or `failed`. */
+    metadataStatus: text().$type<"pending" | "done" | "failed">().notNull().default("pending"),
+    metadataFetchedAt: timestamp({ withTimezone: true }),
     createdBy: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

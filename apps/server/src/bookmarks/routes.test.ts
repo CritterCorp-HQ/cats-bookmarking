@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createTestDatabase } from "../test/harness.ts";
+import { createTestApp, createTestDatabase } from "../test/harness.ts";
 import { createWorld, json, type World } from "../test/world.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -19,6 +19,9 @@ interface Bookmark {
   title: string;
   description: string | null;
   note: string | null;
+  faviconUrl: string | null;
+  imageUrl: string | null;
+  metadataStatus: "pending" | "done" | "failed";
   createdByName: string | null;
   duplicate: boolean;
 }
@@ -172,5 +175,155 @@ describe("access", () => {
     await w.owner.delete(`/workspaces/${w.other}`);
     const rows = await database.client.query("select 1 from bookmarks");
     expect(rows.rows).toEqual([]);
+  });
+});
+
+describe("page metadata (ADR 0104)", () => {
+  const page = `<head><title>Fetched title</title>
+    <meta name="description" content="Fetched description">
+    <meta property="og:image" content="https://cdn.example.net/cover.png">
+    <link rel="icon" href="/icon.png"></head>`;
+  const okFetch = (async () =>
+    new Response(page, { headers: { "content-type": "text/html" } })) as typeof fetch;
+
+  async function setup(fetch: typeof globalThis.fetch = okFetch) {
+    const { client, metadata } = createTestApp(database.db, { fetch });
+    const editor = client();
+    await editor.signIn("editor@example.com");
+    return { editor, metadata };
+  }
+  const list = async (c: { get: (p: string) => Promise<Response> }) =>
+    (await json<Bookmark[]>(await c.get(base(w.home))))[0] as Bookmark;
+
+  it("saves at once and fills title, description, icon and image afterwards", async () => {
+    const { editor, metadata } = await setup();
+    const created = await json<Bookmark>(
+      await editor.post(base(w.home), { url: "https://e.com/a" }),
+    );
+    expect(created).toMatchObject({
+      title: "e.com/a",
+      description: null,
+      metadataStatus: "pending",
+    });
+    await metadata.idle();
+    expect(await list(editor)).toMatchObject({
+      title: "Fetched title",
+      description: "Fetched description",
+      faviconUrl: "https://e.com/icon.png",
+      imageUrl: "https://cdn.example.net/cover.png",
+      metadataStatus: "done",
+    });
+  });
+
+  it("keeps a title and description the person typed", async () => {
+    const { editor, metadata } = await setup();
+    await editor.post(base(w.home), {
+      url: "https://e.com/a",
+      title: "Mine",
+      description: "Mine too",
+    });
+    await metadata.idle();
+    expect(await list(editor)).toMatchObject({
+      title: "Mine",
+      description: "Mine too",
+      faviconUrl: "https://e.com/icon.png",
+      metadataStatus: "done",
+    });
+  });
+
+  it("keeps edited fields on refresh and fills the others again", async () => {
+    const { editor, metadata } = await setup();
+    const b = await json<Bookmark>(await editor.post(base(w.home), { url: "https://e.com/a" }));
+    await metadata.idle();
+    // The edit dialog sends all fields; only the changed one counts as an edit.
+    await editor.patch(`${base(w.home)}/${b.id}`, {
+      url: b.url,
+      title: "Renamed",
+      description: "Fetched description",
+      note: "",
+    });
+    await database.client.query("update bookmarks set description = 'stale', image_url = null");
+    const res = await editor.post(`${base(w.home)}/${b.id}/refresh`);
+    expect(res.status).toBe(202);
+    expect((await json<Bookmark>(res)).metadataStatus).toBe("pending");
+    await metadata.idle();
+    expect(await list(editor)).toMatchObject({
+      title: "Renamed",
+      description: "Fetched description",
+      imageUrl: "https://cdn.example.net/cover.png",
+      metadataStatus: "done",
+    });
+  });
+
+  it("fetches again when the address changes, and drops what the old page said", async () => {
+    let served = page;
+    const { editor, metadata } = await setup(
+      (async () =>
+        new Response(served, { headers: { "content-type": "text/html" } })) as typeof fetch,
+    );
+    const b = await json<Bookmark>(await editor.post(base(w.home), { url: "https://e.com/a" }));
+    await metadata.idle();
+    served = "<title>Other page</title>";
+    const res = await editor.patch(`${base(w.home)}/${b.id}`, { url: "https://e.com/b" });
+    expect(await json<Bookmark>(res)).toMatchObject({
+      title: "e.com/b",
+      description: null,
+      faviconUrl: null,
+      imageUrl: null,
+      metadataStatus: "pending",
+    });
+    await metadata.idle();
+    expect(await list(editor)).toMatchObject({ title: "Other page", description: null });
+  });
+
+  it("marks a bookmark whose page can't be read as failed and keeps it as it is", async () => {
+    const { editor, metadata } = await setup(
+      (async () => new Response("gone", { status: 404 })) as typeof fetch,
+    );
+    await editor.post(base(w.home), { url: "https://e.com/a" });
+    await metadata.idle();
+    expect(await list(editor)).toMatchObject({ title: "e.com/a", metadataStatus: "failed" });
+  });
+
+  it("never fetches private addresses", async () => {
+    let calls = 0;
+    const { client, metadata } = createTestApp(database.db, {
+      fetch: (async () => {
+        calls += 1;
+        return new Response("<title>secret</title>", { headers: { "content-type": "text/html" } });
+      }) as typeof fetch,
+      resolve: async (host) => (host === "intranet.example" ? ["10.1.2.3"] : ["93.184.216.34"]),
+    });
+    const editor = client();
+    await editor.signIn("editor@example.com");
+    await editor.post(base(w.home), { url: "http://intranet.example/wiki" });
+    await editor.post(base(w.home), { url: "http://127.0.0.1:3000/" });
+    await metadata.idle();
+    expect(calls).toBe(0);
+    expect(
+      (await json<Bookmark[]>(await editor.get(base(w.home)))).map((b) => b.metadataStatus),
+    ).toEqual(["failed", "failed"]);
+  });
+
+  it("picks up bookmarks that were not read yet after a restart", async () => {
+    const { editor, metadata } = await setup();
+    const b = await json<Bookmark>(await editor.post(base(w.home), { url: "https://e.com/a" }));
+    await metadata.idle();
+    await database.client.query(
+      "update bookmarks set metadata_status = 'pending', favicon_url = null",
+    );
+    await metadata.resumePending();
+    await metadata.idle();
+    expect((await list(editor)).faviconUrl).toBe("https://e.com/icon.png");
+    expect(b.id).toBeTruthy();
+  });
+
+  it("lets only editors refresh, and only inside the collection", async () => {
+    const { editor, metadata } = await setup();
+    const b = await json<Bookmark>(await editor.post(base(w.home), { url: "https://e.com/a" }));
+    await metadata.idle();
+    expect((await w.viewer.post(`${base(w.home)}/${b.id}/refresh`)).status).toBe(403);
+    expect((await w.owner.post(`${base(w.other)}/${b.id}/refresh`)).status).toBe(404);
+    expect((await w.owner.post(`${base(w.home)}/nope/refresh`)).status).toBe(404);
   });
 });

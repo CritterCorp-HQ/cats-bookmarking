@@ -320,6 +320,12 @@ export const en: Translation = {
     delete: "Delete",
     deleteConfirm: "The bookmark will be deleted permanently.",
     deleteReally: "Delete permanently",
+    refresh: "Read page again",
+    refreshHint:
+      "Reads the icon, preview image and – unless you changed them – title and description from the page again.",
+    refreshFailed: "The page could not be read again.",
+    metadataFailed: "The page could not be read.",
+    metadataPending: "Reading the page …",
   },
   members: {
     title: "Members",

@@ -12,6 +12,7 @@ import {
   Button,
   Card,
   Group,
+  Image,
   Modal,
   Stack,
   Text,
@@ -20,7 +21,7 @@ import {
   Title,
   Tooltip,
 } from "@mantine/core";
-import { IconAlertTriangle, IconPencil, IconPlus } from "@tabler/icons-react";
+import { IconAlertTriangle, IconPencil, IconPlus, IconRefresh } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { type FormEvent, useState } from "react";
@@ -61,6 +62,9 @@ export function BookmarksPage() {
       if (!res.ok) throw new Error(t("bookmarks.loadFailed"));
       return res.json();
     },
+    // Page metadata arrives shortly after saving (ADR 0104): look again until nothing is pending.
+    refetchInterval: (query) =>
+      query.state.data?.some((b) => b.metadataStatus === "pending") ? 2000 : false,
   });
 
   const add = useMutation({
@@ -160,6 +164,7 @@ function BookmarkRow({
       <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
         <Stack gap={2} style={{ minWidth: 0, flex: 1 }}>
           <Group gap="xs" wrap="nowrap">
+            {bookmark.faviconUrl && <Favicon src={bookmark.faviconUrl} />}
             <Anchor
               href={bookmark.url}
               target="_blank"
@@ -193,6 +198,7 @@ function BookmarkRow({
             </Text>
           )}
         </Stack>
+        {bookmark.imageUrl && <PreviewImage src={bookmark.imageUrl} />}
         {onEdit && (
           <ActionIcon
             variant="subtle"
@@ -205,6 +211,44 @@ function BookmarkRow({
         )}
       </Group>
     </Card>
+  );
+}
+
+/** Hotlinked from the page; hidden again when it doesn't load. */
+function Favicon({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <Image
+      src={src}
+      alt=""
+      w={16}
+      h={16}
+      fit="contain"
+      referrerPolicy="no-referrer"
+      loading="lazy"
+      onError={() => setFailed(true)}
+      style={{ flexShrink: 0 }}
+    />
+  );
+}
+
+function PreviewImage({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <Image
+      src={src}
+      alt=""
+      w={96}
+      h={64}
+      radius="sm"
+      fit="cover"
+      referrerPolicy="no-referrer"
+      loading="lazy"
+      onError={() => setFailed(true)}
+      style={{ flexShrink: 0 }}
+    />
   );
 }
 
@@ -251,7 +295,20 @@ function EditBookmarkModal({
     },
   });
 
-  const error = save.error ?? remove.error;
+  const refresh = useMutation({
+    mutationFn: async () => {
+      const res = await api.workspaces[":workspaceId"].bookmarks[":bookmarkId"].refresh.$post({
+        param,
+      });
+      if (!res.ok) throw new Error(t("bookmarks.refreshFailed"));
+    },
+    onSuccess: async () => {
+      await onChanged();
+      onClose();
+    },
+  });
+
+  const error = save.error ?? remove.error ?? refresh.error;
   return (
     <Modal opened onClose={onClose} title={t("bookmarks.editTitle")} fullScreen={false}>
       <form
@@ -293,6 +350,26 @@ function EditBookmarkModal({
             value={note}
             onChange={(e) => setNote(e.currentTarget.value)}
           />
+          <Tooltip label={t("bookmarks.refreshHint")} multiline w={280}>
+            <Button
+              variant="light"
+              size="xs"
+              leftSection={<IconRefresh size={14} />}
+              loading={refresh.isPending}
+              disabled={bookmark.metadataStatus === "pending"}
+              onClick={() => refresh.mutate()}
+              style={{ alignSelf: "flex-start" }}
+            >
+              {bookmark.metadataStatus === "pending"
+                ? t("bookmarks.metadataPending")
+                : t("bookmarks.refresh")}
+            </Button>
+          </Tooltip>
+          {bookmark.metadataStatus === "failed" && (
+            <Text size="xs" c="dimmed">
+              {t("bookmarks.metadataFailed")}
+            </Text>
+          )}
           {error && (
             <Alert color="red" icon={<IconAlertTriangle size={16} />}>
               {error.message}

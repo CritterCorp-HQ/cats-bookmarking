@@ -15,6 +15,13 @@
       "when": 1796054775480,
       "tag": "0001_bookmarks",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796055992708,
+      "tag": "0002_bookmark_metadata",
+      "breakpoints": true
     }
   ]
 }
