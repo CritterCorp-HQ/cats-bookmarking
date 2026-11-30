@@ -4,6 +4,8 @@ import { IconBookmarks, IconSettings, IconUsers } from "@tabler/icons-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { OrganizationNav } from "./organization-nav.tsx";
+import { useCurrentWorkspace } from "./workspaces.tsx";
 
 type Section = "members" | "settings";
 
@@ -11,6 +13,7 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
   const { t } = useTranslation();
   // Subscribes to navigation; reading `router.state` directly wouldn't re-render the links.
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const canEdit = useCurrentWorkspace()?.role !== "viewer";
   const base = `/workspaces/${workspaceId}`;
   const overviewActive = pathname === base || pathname === `${base}/`;
   const isActive = (path: string) => pathname === `${base}/${path}`;
@@ -44,6 +47,7 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
         "/workspaces/$workspaceId",
         overviewActive,
       )}
+      {overviewActive && <OrganizationNav workspaceId={workspaceId} canEdit={canEdit} />}
       <Divider my="xs" />
       <Box>
         <Text size="xs" fw={600} c="dimmed" tt="uppercase" px="sm" mb={2}>

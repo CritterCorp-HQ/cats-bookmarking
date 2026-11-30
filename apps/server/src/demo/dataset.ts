@@ -12,6 +12,9 @@ export interface DemoBookmark {
   title?: string;
   description?: string;
   note?: string;
+  /** Path of category names ("Kochen/Backen"); not set = inbox. Created with the data set. */
+  category?: string;
+  tags?: string[];
   /** Who saves it: the owner (default) or the partner (an editor of the main collection). */
   by?: "owner" | "partner";
 }
@@ -58,29 +61,44 @@ const MAIN_BOOKMARKS: DemoBookmark[] = [
     title: "The Food Lab's Chocolate Chip Cookies",
     description: "Brown butter, rested dough and a lot of patience.",
     note: "Zum Geburtstag am Wochenende ausprobieren.",
+    category: "Kochen/Backen",
+    tags: ["Rezept", "Kekse"],
     by: "partner",
   },
   {
     url: "https://developer.mozilla.org/en-US/docs/Web/CSS/grid-template-areas",
     title: "grid-template-areas – CSS | MDN",
     description: "The grid-template-areas CSS property specifies named grid areas.",
+    category: "Programmieren",
+    tags: ["CSS", "Nachschlagen"],
   },
-  { url: "https://www.bahn.de/", title: "Deutsche Bahn", by: "partner" },
+  { url: "https://www.bahn.de/", title: "Deutsche Bahn", tags: ["Reisen"], by: "partner" },
   {
     url: "https://en.wikipedia.org/wiki/Sourdough",
     title: "Sourdough – Wikipedia",
     description: "Sourdough is a bread made by the fermentation of dough using wild lactobacilli.",
+    category: "Kochen/Backen",
+    tags: ["Rezept", "Brot"],
   },
   {
     url: "https://www.openstreetmap.org/#map=12/52.5200/13.4050",
     title: "OpenStreetMap",
     description: "Karte für die Radtour am Sonntag.",
+    category: "Reisen",
+    tags: ["Karte", "Rad"],
   },
-  { url: "https://www.openstreetmap.org/", title: "OpenStreetMap (Startseite)" },
+  {
+    url: "https://www.openstreetmap.org/",
+    title: "OpenStreetMap (Startseite)",
+    category: "Reisen",
+    tags: ["Karte"],
+  },
   {
     url: "https://news.ycombinator.com/item?id=1",
     title: "Hacker News: first post",
     note: "Historisch interessant.",
+    category: "Programmieren/Geschichte",
+    tags: ["Nachschlagen"],
   },
   { url: "https://example.com/blog/post?utm_source=newsletter" },
   { url: "https://example.com/blog/post/" },

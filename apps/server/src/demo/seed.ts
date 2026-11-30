@@ -126,8 +126,34 @@ async function seedBookmarks({
   workspaceId: string;
   workspace: DemoWorkspace;
 }) {
-  for (const { by = "owner", ...bookmark } of workspace.bookmarks) {
+  // Category paths ("A/B") become nested categories, created once each.
+  const categoryIds = new Map<string, string>();
+  async function categoryFor(path: string) {
+    let parentId: string | null = null;
+    let soFar = "";
+    for (const name of path.split("/")) {
+      soFar = soFar ? `${soFar}/${name}` : name;
+      let known = categoryIds.get(soFar);
+      if (!known) {
+        known = (
+          await call<{ id: string }>(owner, "POST", `/workspaces/${workspaceId}/categories`, {
+            name,
+            parentId,
+          })
+        ).id;
+        categoryIds.set(soFar, known);
+      }
+      parentId = known;
+    }
+    return parentId;
+  }
+
+  for (const { by = "owner", category, ...bookmark } of workspace.bookmarks) {
     const client = by === "partner" ? partner : owner;
-    await call(client, "POST", `/workspaces/${workspaceId}/bookmarks`, bookmark);
+    const categoryId = category ? await categoryFor(category) : undefined;
+    await call(client, "POST", `/workspaces/${workspaceId}/bookmarks`, {
+      ...bookmark,
+      ...(categoryId && { categoryId }),
+    });
   }
 }
