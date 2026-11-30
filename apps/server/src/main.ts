@@ -1,8 +1,10 @@
+import { lookup } from "node:dns/promises";
 import { deriveUpdaterToken } from "@cats-bookmarking/updater";
 import { serve } from "@hono/node-server";
 import pino from "pino";
 import { createApp } from "./app.ts";
 import { createAuth } from "./auth/auth.ts";
+import { createMetadataService } from "./bookmarks/metadata-service.ts";
 import { loadConfig } from "./config.ts";
 import { createDatabase } from "./db/client.ts";
 import { runMigrations } from "./db/migrate.ts";
@@ -36,6 +38,12 @@ const auth = createAuth({
     : undefined,
 });
 const secrets = new SecretBox(config.APP_SECRET);
+const metadata = createMetadataService({
+  db,
+  fetch: globalThis.fetch,
+  resolve: async (hostname) => (await lookup(hostname, { all: true })).map((a) => a.address),
+  log,
+});
 const app = createApp({
   db,
   auth,
@@ -44,10 +52,13 @@ const app = createApp({
   webDist: config.WEB_DIST,
   updater,
   secrets,
+  metadata,
   fetch: globalThis.fetch,
   proxies: trustedProxies(config.TRUSTED_PROXIES),
   log,
 });
+// Bookmarks saved but not read yet (restart, or saved before the metadata fetch existed).
+metadata.resumePending().catch((error) => log.warn({ error }, "could not resume metadata fetches"));
 const server = serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {
   log.info({ port, url: config.APP_URL, version: config.APP_VERSION }, "CATS is listening");
 });

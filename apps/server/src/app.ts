@@ -8,6 +8,7 @@ import { type Auth, withInvitation } from "./auth/auth.ts";
 import { acceptInvitation, findOpenInvitation } from "./auth/invitations.ts";
 import { authMiddleware, type SessionEnv } from "./auth/middleware.ts";
 import { sessionRoutes, userAdminRoutes } from "./auth/routes.ts";
+import type { MetadataService } from "./bookmarks/metadata-service.ts";
 import { bookmarkRoutes } from "./bookmarks/routes.ts";
 import type { Database } from "./db/client.ts";
 import { users, workspaceMembers, workspaces } from "./db/schema.ts";
@@ -35,6 +36,8 @@ export interface AppDeps {
   today?: Today | undefined;
   /** Reverse proxies whose `X-Forwarded-For` is believed (`TRUSTED_PROXIES`); default none. */
   proxies?: TrustedProxies | undefined;
+  /** Fetches page metadata for new bookmarks in the background (ADR 0104). */
+  metadata: MetadataService;
   /** Where rejected cross-origin requests are reported (once per distinct origin). */
   log?: CsrfLog | undefined;
 }
@@ -51,6 +54,7 @@ export function createApi({
   appUrl,
   version,
   updater,
+  metadata,
   proxies = trustedProxies([]),
 }: AppDeps) {
   const mw = authMiddleware({ auth, db });
@@ -186,7 +190,7 @@ export function createApi({
       .route("/workspaces", workspaceRoutes({ db, appUrl, mw }))
       // Domain routes: one `.route("/workspaces", …Routes({ db, mw }))` per area, see
       // workspaces/routes.ts for the access checks.
-      .route("/workspaces", bookmarkRoutes({ db, mw }))
+      .route("/workspaces", bookmarkRoutes({ db, metadata, mw }))
   );
 }
 

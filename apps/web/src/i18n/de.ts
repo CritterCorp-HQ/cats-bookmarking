@@ -323,6 +323,12 @@ export const de = {
     delete: "Löschen",
     deleteConfirm: "Das Lesezeichen wird endgültig gelöscht.",
     deleteReally: "Endgültig löschen",
+    refresh: "Seite neu einlesen",
+    refreshHint:
+      "Liest Icon, Vorschaubild und – soweit nicht selbst geändert – Titel und Beschreibung noch einmal von der Seite.",
+    refreshFailed: "Die Seite konnte nicht neu eingelesen werden.",
+    metadataFailed: "Die Seite konnte nicht gelesen werden.",
+    metadataPending: "Seite wird gelesen …",
   },
   members: {
     title: "Mitglieder",

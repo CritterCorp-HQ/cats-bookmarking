@@ -8,6 +8,8 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { createApp } from "../app.ts";
 import { type AuthOptions, createAuth } from "../auth/auth.ts";
+import { createMetadataService } from "../bookmarks/metadata-service.ts";
+import type { Resolve } from "../bookmarks/page-fetcher.ts";
 import { type Database, drizzleOptions } from "../db/client.ts";
 import { migrationsFolder } from "../db/migrate.ts";
 import { trustedProxies } from "../lib/client-ip.ts";
@@ -118,6 +120,7 @@ export function createTestApp(
     version = "test",
     webDist,
     fetch = unexpectedFetch,
+    resolve = async () => ["93.184.216.34"],
     today,
     rateLimit = { enabled: false },
     proxies,
@@ -129,6 +132,8 @@ export function createTestApp(
     webDist?: string;
     /** Fake for outgoing HTTP. By default any call fails the test. */
     fetch?: typeof globalThis.fetch;
+    /** Fake DNS for the page metadata fetch; by default every name is a public address. */
+    resolve?: Resolve;
     /** Pins today's date ("YYYY-MM-DD"). */
     today?: (() => string) | undefined;
     /** better-auth's rate limiter, off in tests unless asked for. */
@@ -150,6 +155,7 @@ export function createTestApp(
     passwordHasher: fastPasswordHasher,
   });
   const secrets = new SecretBox("test-secret-test-secret-test-secret-00");
+  const metadata = createMetadataService({ db, fetch, resolve });
   const app = createApp({
     db,
     auth,
@@ -158,12 +164,18 @@ export function createTestApp(
     webDist,
     updater,
     secrets,
+    metadata,
     fetch,
     today,
     proxies: proxies && trustedProxies(proxies),
     log,
   });
-  return { app, secrets, client: (options?: ClientOptions) => new TestClient(app, options) };
+  return {
+    app,
+    secrets,
+    metadata,
+    client: (options?: ClientOptions) => new TestClient(app, options),
+  };
 }
 
 const unexpectedFetch: typeof fetch = async (input) => {

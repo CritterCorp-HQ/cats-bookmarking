@@ -229,6 +229,8 @@ async function prepareDatabase(config: DemoConfig, appUrl: string): Promise<stri
       appUrl,
       version: "demo",
       secrets: new SecretBox(config.secret),
+      // Nothing is fetched while seeding; the server resumes the pending bookmarks when it starts.
+      metadata: { schedule() {}, resumePending: async () => {}, idle: async () => {} },
       fetch: async () => {
         throw new Error("the demo seed makes no outgoing requests");
       },
