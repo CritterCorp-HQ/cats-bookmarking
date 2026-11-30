@@ -1,13 +1,21 @@
 # Vision
 
-<!--
-Template: replace this file's placeholders when starting the app (docs/template.md). Keep the
-platform requirements P1–P6 unless the app deliberately gives one up (then say why, in an ADR).
--->
-
 ## The problem
 
-_What is painful today, and what exists already (and why it doesn't fit)?_
+Bookmarks pile up in several browsers and get lost between machines. The self-hosted and hosted
+bookmark managers that exist were tried and none of them fit completely:
+
+- **Raindrop.io** has the nicest model and layout (collections, tags, a fast search), but it is a
+  hosted service.
+- **Karakeep** (formerly Hoarder) is self-hosted, but heavy: a headless browser, a separate search
+  engine, page archives and AI tagging, most of which a bookmark manager doesn't need.
+- **Browser sync** is tied to one browser vendor and has no tags or search worth the name.
+
+CATS is a bookmark manager that is light to run and pleasant to use: one container plus
+PostgreSQL, a modern layout, and the few features that matter (save quickly, find again).
+
+It is also usable on computers that can reach the server but where the password manager isn't at
+hand: links can be dropped there without signing in, and are sorted later.
 
 ## Product principles
 
@@ -20,7 +28,12 @@ _What is painful today, and what exists already (and why it doesn't fit)?_
    to, with roles.
 4. **Self-hosting is boring.** One `docker compose up`, updates from the System page, backups
    before every update, signed images.
-5. _(the app's own principles)_
+5. **Lightweight.** Nothing beyond the app container and PostgreSQL: no headless browser, no
+   search engine, no page archive. A feature that needs another service needs an ADR.
+6. **Saving is instant, sorting can wait.** Adding a link takes one action; tags, categories and
+   cleaning up happen later, in the inbox.
+7. **Modern, calm layout.** Bookmarks are shown with their preview image and favicon, readable on
+   a phone as on a desktop.
 
 ## Hard requirements
 
@@ -40,15 +53,26 @@ impossible. Status is updated as work lands.
 
 ### The app
 
-| ID  | Requirement | Status | Where |
-| --- | ----------- | ------ | ----- |
-| R1  | _…_         |        |       |
+| ID  | Requirement                                                                                                                              | Status  | Where                                              |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
+| R1  | Add a bookmark directly in the UI.                                                                                                       | Planned |                                                    |
+| R2  | Save the page currently open in the browser with a bookmarklet.                                                                          | Planned |                                                    |
+| R3  | Add bookmarks without signing in, through a secret, write-only drop link; a member approves them before anything else happens with them. | Planned | [ADR 0102](adr/0102-unauthenticated-drop-link.md)  |
+| R4  | The server fetches a page's metadata (title, description, favicon, preview image), but never a copy of the page.                         | Planned |                                                    |
+| R5  | Bookmarks are organized with tags and categories.                                                                                        | Planned | [ADR 0100](adr/0100-collections-are-workspaces.md) |
+| R6  | Search over title, URL, description, notes and tags.                                                                                     | Planned |                                                    |
+| R7  | Import a browser's bookmark export (Netscape bookmark HTML).                                                                             | Planned |                                                    |
 
 ## Wishlist
 
-- _(open — collect here)_
+- Import from Raindrop.io and Karakeep exports.
+- A browser extension (the bookmarklet comes first).
+- Checking for dead links.
 
 ## Non-goals (for now)
 
 - Hosting the app as a service for others.
 - Native mobile apps. The web app must work well on phones instead.
+- Archiving pages (full copies, screenshots, PDFs) and full-text search of page contents.
+- AI tagging or summaries.
+- A reader view or read-later features.

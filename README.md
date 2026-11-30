@@ -2,12 +2,17 @@
 
 # CATS
 
-A self-hosted web app for you and the people you share it with: accounts with two-factor
-authentication, shared workspaces with roles and invitations, one Docker deployment that updates
-itself from the System page, signed images, German and English UI.
+> CATS has taken all your bookmarks. You have no chance to survive, make your time.
 
-**This is the template.** It is the platform of [Budget Budget](https://github.com/Frdnspnzr/budget-budget)
-without its budgeting domain. A new app starts as a clone of it: [docs/template.md](docs/template.md).
+**CATS** (Collected Articles, Tabs & Sites) is a lightweight, self-hosted bookmarking app with a
+modern layout. Save a link from the app, with a bookmarklet, or through a drop link that works
+without signing in (for computers where your password manager isn't at hand); CATS fetches the
+page's title, description and preview, and you tag, categorize and search your bookmarks.
+
+Why another one: the alternatives are either heavy (Karakeep brings a headless browser, a search
+engine and AI tagging) or not self-hosted (Raindrop.io). CATS is one container plus PostgreSQL.
+It is private by default and can be shared with a household or a small team through collections
+with roles and invitations. More in [docs/vision.md](docs/vision.md).
 
 **Status:** planned work and bugs live in the [issue tracker](https://github.com/Frdnspnzr/cats-bookmarking/issues);
 how we work: [development.md](docs/development.md#workflow).
