@@ -36,8 +36,9 @@ Status is one of _Proposed_, _Accepted_, _Superseded by NNNN_.
 
 ## App
 
-| #                                             | Decision                                                    | Status   |
-| --------------------------------------------- | ----------------------------------------------------------- | -------- |
-| [0100](0100-collections-are-workspaces.md)    | Collections are workspaces; categories and tags inside them | Accepted |
-| [0101](0101-raindrop-as-reference-product.md) | Raindrop.io as the reference product                        | Accepted |
-| [0102](0102-unauthenticated-drop-link.md)     | Adding bookmarks without signing in: a write-only drop link | Accepted |
+| #                                                         | Decision                                                          | Status   |
+| --------------------------------------------------------- | ----------------------------------------------------------------- | -------- |
+| [0100](0100-collections-are-workspaces.md)                | Collections are workspaces; categories and tags inside them       | Accepted |
+| [0101](0101-raindrop-as-reference-product.md)             | Raindrop.io as the reference product                              | Accepted |
+| [0102](0102-unauthenticated-drop-link.md)                 | Adding bookmarks without signing in: a write-only drop link       | Accepted |
+| [0103](0103-bookmark-duplicates-and-url-normalization.md) | Duplicate bookmarks allowed and flagged, URLs compared normalized | Accepted |

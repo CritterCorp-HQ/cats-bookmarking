@@ -7,8 +7,19 @@
  * data together for screenshots or reviews.
  */
 
+export interface DemoBookmark {
+  url: string;
+  title?: string;
+  description?: string;
+  note?: string;
+  /** Who saves it: the owner (default) or the partner (an editor of the main collection). */
+  by?: "owner" | "partner";
+}
+
 export interface DemoWorkspace {
   name: string;
+  /** Oldest first: the last one ends up on top of the list. */
+  bookmarks: DemoBookmark[];
 }
 
 export interface DemoPerson {
@@ -41,6 +52,60 @@ export function addDays(date: string, days: number): string {
   return format(d);
 }
 
+const MAIN_BOOKMARKS: DemoBookmark[] = [
+  {
+    url: "https://www.seriouseats.com/the-food-labs-best-chocolate-chip-cookies",
+    title: "The Food Lab's Chocolate Chip Cookies",
+    description: "Brown butter, rested dough and a lot of patience.",
+    note: "Zum Geburtstag am Wochenende ausprobieren.",
+    by: "partner",
+  },
+  {
+    url: "https://developer.mozilla.org/en-US/docs/Web/CSS/grid-template-areas",
+    title: "grid-template-areas – CSS | MDN",
+    description: "The grid-template-areas CSS property specifies named grid areas.",
+  },
+  { url: "https://www.bahn.de/", title: "Deutsche Bahn", by: "partner" },
+  {
+    url: "https://en.wikipedia.org/wiki/Sourdough",
+    title: "Sourdough – Wikipedia",
+    description: "Sourdough is a bread made by the fermentation of dough using wild lactobacilli.",
+  },
+  {
+    url: "https://www.openstreetmap.org/#map=12/52.5200/13.4050",
+    title: "OpenStreetMap",
+    description: "Karte für die Radtour am Sonntag.",
+  },
+  { url: "https://www.openstreetmap.org/", title: "OpenStreetMap (Startseite)" },
+  {
+    url: "https://news.ycombinator.com/item?id=1",
+    title: "Hacker News: first post",
+    note: "Historisch interessant.",
+  },
+  { url: "https://example.com/blog/post?utm_source=newsletter" },
+  { url: "https://example.com/blog/post/" },
+  {
+    url: "https://www.tagesschau.de/",
+    title: "tagesschau.de",
+    description: "Nachrichten, Hintergründe und Videos.",
+    by: "partner",
+  },
+];
+
+const CLUB_BOOKMARKS: DemoBookmark[] = [
+  {
+    url: "https://www.dsv.org/",
+    title: "Deutscher Segler-Verband",
+    description: "Regeln, Termine und Ausbildung.",
+  },
+  {
+    url: "https://www.windfinder.com/forecast/berlin_wannsee",
+    title: "Windvorhersage Wannsee",
+    note: "Vor jedem Training prüfen.",
+  },
+  { url: "https://www.sailing.org/", title: "World Sailing" },
+];
+
 /** The whole data set for `today`. */
 export function demoDataset({ today }: { today: string }): DemoDataset {
   // `today` anchors every date once the app's domain data lands here.
@@ -49,7 +114,7 @@ export function demoDataset({ today }: { today: string }): DemoDataset {
     owner: { name: "Alex", ...DEMO_LOGIN },
     partner: { name: "Sam", email: "sam@example.com", password: DEMO_LOGIN.password },
     invitation: { email: "oma.ilse@example.com", role: "viewer" },
-    main: { name: "Zuhause" },
-    second: { name: "Verein" },
+    main: { name: "Lesezeichen", bookmarks: MAIN_BOOKMARKS },
+    second: { name: "Segelverein", bookmarks: CLUB_BOOKMARKS },
   };
 }

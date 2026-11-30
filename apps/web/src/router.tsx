@@ -43,18 +43,14 @@ import { LanguageMenu, LanguageSubMenu } from "./language-menu.tsx";
 import { queryClient } from "./query-client.ts";
 import { AccountPage } from "./routes/account.tsx";
 import { LoginPage, SetupPage } from "./routes/auth.tsx";
+import { BookmarksPage } from "./routes/bookmarks.tsx";
 import { InvitePage } from "./routes/invite.tsx";
 import { MembersPage } from "./routes/members.tsx";
 import { SystemPage } from "./routes/system.tsx";
 import { fetchSystem, systemQueryKey, updateAvailable } from "./routes/system-query.ts";
 import { UsersPage } from "./routes/users.tsx";
 import { WorkspaceNav } from "./routes/workspace-nav.tsx";
-import {
-  WorkspaceLayout,
-  WorkspaceOverviewPage,
-  WorkspaceSettingsPage,
-  WorkspacesPage,
-} from "./routes/workspaces.tsx";
+import { WorkspaceLayout, WorkspaceSettingsPage, WorkspacesPage } from "./routes/workspaces.tsx";
 import { meQuery, safeRedirect, setupQuery, signOut } from "./session.ts";
 
 const LAST_WORKSPACE_KEY = "app.lastWorkspace";
@@ -365,7 +361,7 @@ const workspaceRoute = createRoute({
 const workspaceOverviewRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: "/",
-  component: WorkspaceOverviewPage,
+  component: BookmarksPage,
 });
 const workspaceSettingsRoute = createRoute({
   getParentRoute: () => workspaceRoute,

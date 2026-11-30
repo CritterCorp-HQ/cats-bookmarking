@@ -1,6 +1,6 @@
 /** The navigation of a workspace (sidebar, a drawer on phones): the app's screens, then management. */
 import { Box, Divider, NavLink, Stack, Text, Title } from "@mantine/core";
-import { IconHome, IconSettings, IconUsers } from "@tabler/icons-react";
+import { IconBookmarks, IconSettings, IconUsers } from "@tabler/icons-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,7 +38,12 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
       <Title order={4} px="sm" mb={4} lineClamp={2}>
         {name}
       </Title>
-      {link(t("workspace.overview"), icon(IconHome), "/workspaces/$workspaceId", overviewActive)}
+      {link(
+        t("workspace.bookmarks"),
+        icon(IconBookmarks),
+        "/workspaces/$workspaceId",
+        overviewActive,
+      )}
       <Divider my="xs" />
       <Box>
         <Text size="xs" fw={600} c="dimmed" tt="uppercase" px="sm" mb={2}>

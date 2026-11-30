@@ -55,7 +55,7 @@ impossible. Status is updated as work lands.
 
 | ID  | Requirement                                                                                                                              | Status  | Where                                              |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
-| R1  | Add a bookmark directly in the UI.                                                                                                       | Planned |                                                    |
+| R1  | Add a bookmark directly in the UI.                                                                                                       | Done    | [bookmarks.md](domain/bookmarks.md)                |
 | R2  | Save the page currently open in the browser with a bookmarklet.                                                                          | Planned |                                                    |
 | R3  | Add bookmarks without signing in, through a secret, write-only drop link; a member approves them before anything else happens with them. | Planned | [ADR 0102](adr/0102-unauthenticated-drop-link.md)  |
 | R4  | The server fetches a page's metadata (title, description, favicon, preview image), but never a copy of the page.                         | Planned |                                                    |
