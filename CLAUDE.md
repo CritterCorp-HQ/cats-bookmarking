@@ -1,7 +1,9 @@
 # CATS
 
-Self-hosted web app on the shared platform (accounts, 2FA, workspaces with roles and invitations,
-self-updating Docker deployment with signed images). <!-- Replace with one sentence on what this app does. -->
+CATS (Collected Articles, Tabs & Sites) is a lightweight, self-hosted bookmarking app with a modern
+layout: save links from the UI, a bookmarklet or an unauthenticated drop link, tag, categorize and
+search them. It runs on the shared platform (accounts, 2FA, workspaces with roles and invitations,
+self-updating Docker deployment with signed images).
 Start with `docs/vision.md` (hard requirements), `docs/architecture.md` and `docs/platform.md`.
 `docs/template.md` explains what came from the template and how template updates come in.
 
@@ -31,6 +33,13 @@ pnpm comes via Corepack (`corepack pnpm …` if the global pnpm is a different v
 - The workspace is the boundary of all data (ADR 0027): tables belong to one via a cascading
   `NOT NULL` foreign key (`db/schema.test.ts` checks), routes under `/workspaces/:workspaceId/…` go
   through `requireWorkspaceRole`, and every id from the client is checked against that workspace.
+- A workspace is a **collection** in the UI ("Sammlung"); inside a collection bookmarks are
+  organized by **categories** and **tags** (ADR 0100). Code and tables keep the word `workspace`.
+- Open domain questions default to Raindrop.io's behaviour (ADR 0101); record deviations.
+- Lightweight: no services beyond the app container and PostgreSQL (no headless browser, no search
+  engine, no page archive). Page metadata is fetched with a plain HTTP request.
+- Anything reachable without a session (the drop link, ADR 0102) is write-only, never shows
+  collection data and never makes the server fetch a URL before a member approved it.
 - Infrastructure config via env; everything user-facing (credentials, schedules, URLs) via UI + database.
 - Update the docs in `docs/` together with behaviour changes; hard-to-reverse decisions get an ADR (`docs/adr/`).
 - Docs and code in English; UI German first, no hard-coded UI strings (`apps/web/src/i18n/`).
