@@ -9,7 +9,9 @@ export class SecretBox {
   readonly #key: Buffer;
 
   constructor(appSecret: string) {
-    this.#key = Buffer.from(hkdfSync("sha256", appSecret, "", "app-template/secret-box/v1", 32));
+    this.#key = Buffer.from(
+      hkdfSync("sha256", appSecret, "", "cats-bookmarking/secret-box/v1", 32),
+    );
   }
 
   seal(plaintext: string): string {

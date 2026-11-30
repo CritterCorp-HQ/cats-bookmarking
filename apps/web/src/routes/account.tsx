@@ -1,4 +1,4 @@
-import { MIN_PASSWORD_LENGTH } from "@app-template/core";
+import { MIN_PASSWORD_LENGTH } from "@cats-bookmarking/core";
 import {
   Alert,
   Badge,
