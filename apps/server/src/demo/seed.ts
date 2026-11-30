@@ -72,10 +72,8 @@ export interface SeedSummary {
 }
 
 export async function seedDemo({
-  db,
   client,
   dataset,
-  today,
   log = () => {},
 }: {
   db: Database;
@@ -88,32 +86,48 @@ export async function seedDemo({
   const owner = client();
   await call(owner, "POST", "/auth/sign-up/email", dataset.owner);
 
-  const main = await seedWorkspace({ db, client: owner, workspace: dataset.main, today, log });
-  await seedWorkspace({ db, client: owner, workspace: dataset.second, today, log });
+  const main = await createWorkspace(owner, dataset.main, log);
+  const second = await createWorkspace(owner, dataset.second, log);
 
   const invite = await call<{ url: string }>(owner, "POST", `/workspaces/${main.id}/invitations`, {
     role: "editor",
   });
-  await call(client(), "POST", `/invitations/${invite.url.split("/").pop()}/sign-up`, {
+  const partner = client();
+  await call(partner, "POST", `/invitations/${invite.url.split("/").pop()}/sign-up`, {
     ...dataset.partner,
   });
   await call(owner, "POST", `/workspaces/${main.id}/invitations`, dataset.invitation);
 
+  // After the partner joined, so their bookmarks carry their name.
+  await seedBookmarks({ owner, partner, workspaceId: main.id, workspace: dataset.main });
+  await seedBookmarks({ owner, partner, workspaceId: second.id, workspace: dataset.second });
+
   return { workspaces: 2 };
 }
 
-/** Creates one workspace; the app's domain data for it is loaded here. */
-async function seedWorkspace({
-  client,
-  workspace,
-  log,
-}: {
-  db: Database;
-  client: ApiClient;
-  workspace: DemoWorkspace;
-  today: string;
-  log: (message: string) => void;
-}): Promise<{ id: string }> {
+async function createWorkspace(
+  client: ApiClient,
+  workspace: DemoWorkspace,
+  log: (message: string) => void,
+): Promise<{ id: string }> {
   log(`workspace ${workspace.name}`);
   return call<{ id: string }>(client, "POST", "/workspaces", { name: workspace.name });
+}
+
+/** One after the other, so the order in the data set is the order in the list. */
+async function seedBookmarks({
+  owner,
+  partner,
+  workspaceId,
+  workspace,
+}: {
+  owner: ApiClient;
+  partner: ApiClient;
+  workspaceId: string;
+  workspace: DemoWorkspace;
+}) {
+  for (const { by = "owner", ...bookmark } of workspace.bookmarks) {
+    const client = by === "partner" ? partner : owner;
+    await call(client, "POST", `/workspaces/${workspaceId}/bookmarks`, bookmark);
+  }
 }

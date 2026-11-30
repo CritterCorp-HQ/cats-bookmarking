@@ -202,3 +202,27 @@ export const invitations = pgTable(
 // --- Domain ------------------------------------------------------------------
 //
 // The app's own tables go here; each one belongs to a workspace (`workspaceId`, cascade).
+
+/**
+ * A saved link (docs/domain/bookmarks.md). `url` is kept as entered; `normalizedUrl` only serves
+ * to find duplicates (ADR 0103), which are allowed. `createdBy` is cleared when the person is
+ * deleted, the bookmark stays.
+ */
+export const bookmarks = pgTable(
+  "bookmarks",
+  {
+    id: id(),
+    workspaceId: uuid()
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    url: text().notNull(),
+    normalizedUrl: text().notNull(),
+    title: text().notNull(),
+    description: text(),
+    note: text(),
+    createdBy: text().references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.workspaceId, t.createdAt), index().on(t.workspaceId, t.normalizedUrl)],
+);

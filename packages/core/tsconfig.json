@@ -1,4 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
+  // `URL` exists in the browser and in Node; the DOM lib is how TypeScript knows it.
+  "compilerOptions": { "lib": ["es2024", "dom"] },
   "include": ["src"]
 }

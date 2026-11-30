@@ -131,22 +131,6 @@ export function WorkspaceLayout() {
   );
 }
 
-/**
- * The workspace's start page. Placeholder: an app puts its main screen here (and its other
- * screens as further routes under `/workspaces/$workspaceId`, linked from `WorkspaceNav`).
- */
-export function WorkspaceOverviewPage() {
-  const { t } = useTranslation();
-  const workspace = useCurrentWorkspace();
-  if (!workspace) return null;
-  return (
-    <Stack gap="md">
-      <Title order={2}>{workspace.name}</Title>
-      <Text c="dimmed">{t("workspace.placeholder")}</Text>
-    </Stack>
-  );
-}
-
 export function WorkspaceSettingsPage() {
   const { t } = useTranslation();
   const workspace = useCurrentWorkspace();
