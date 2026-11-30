@@ -13,6 +13,8 @@ categories, metadata, capture and search build on it ([vision](../vision.md)).
 | `faviconUrl`     | Icon of the page, hotlinked; read from the page (see below).                            |
 | `imageUrl`       | Preview image of the page (Open Graph / Twitter card), hotlinked.                       |
 | `metadataStatus` | `pending` until the page was read, then `done` or `failed`.                             |
+| `categoryId`     | Optional category (none = inbox); see [organization](organization.md).                  |
+| `tags`           | Tag names, alphabetical; see [organization](organization.md).                           |
 | `note`           | Optional, up to 10000 characters. The members' own words.                               |
 | `createdBy`      | The member who saved it; cleared when that account is deleted, the bookmark stays.      |
 | `createdAt`      | Also the sort order: newest first.                                                      |
@@ -49,13 +51,14 @@ Under `/api/workspaces/:workspaceId/bookmarks` (`apps/server/src/bookmarks/route
 | Request                     | Role   | Does                                                                      |
 | --------------------------- | ------ | ------------------------------------------------------------------------- |
 | `GET /`                     | viewer | All bookmarks, newest first, each with `createdByName` and `duplicate`.   |
-| `POST /`                    | editor | `{ url, title?, description?, note? }` → 201 with the bookmark.           |
-| `PATCH /:bookmarkId`        | editor | Any of `url`, `title`, `description`, `note`. A blank `title` is ignored. |
+| `POST /`                    | editor | `{ url, title?, description?, note?, categoryId?, tags? }` → 201.         |
+| `PATCH /:bookmarkId`        | editor | Any of the above plus `categoryId`, `tags`. A blank `title` is ignored.   |
 | `POST /:bookmarkId/refresh` | editor | Reads the page again → 202 with the bookmark (`metadataStatus: pending`). |
 | `DELETE /:bookmarkId`       | editor | 204.                                                                      |
 
-A bookmark id of another collection is a 404, like one that doesn't exist. The list is not
-paginated yet; it will be when search and filters arrive.
+A bookmark id of another collection is a 404, like one that doesn't exist. Bulk move, tag and
+delete are in [organization](organization.md#api). The list is not paginated yet; it will be
+when search arrives.
 
 ## Screen
 

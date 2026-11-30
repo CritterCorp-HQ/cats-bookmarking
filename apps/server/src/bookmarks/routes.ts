@@ -11,17 +11,21 @@ import {
   MAX_BOOKMARK_NOTE_LENGTH,
   MAX_BOOKMARK_TITLE_LENGTH,
   MAX_BOOKMARK_URL_LENGTH,
+  MAX_BULK_BOOKMARKS,
+  MAX_TAG_NAME_LENGTH,
+  MAX_TAGS_PER_BOOKMARK,
   normalizeBookmarkUrl,
   optionalText,
   parseBookmarkUrl,
 } from "@cats-bookmarking/core";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { authMiddleware, SessionEnv } from "../auth/middleware.ts";
 import type { Database } from "../db/client.ts";
-import { bookmarks, users } from "../db/schema.ts";
+import { bookmarks, categories, users } from "../db/schema.ts";
 import { jsonBody } from "../lib/validate.ts";
+import { changeTags, removeUnusedTags, tagNamesOf } from "../organization/tags.ts";
 import type { MetadataService } from "./metadata-service.ts";
 
 const url = z
@@ -49,12 +53,25 @@ const note = z
   .max(MAX_BOOKMARK_NOTE_LENGTH)
   .transform((value) => optionalText(value, MAX_BOOKMARK_NOTE_LENGTH));
 
+const tagNames = z.array(z.string().max(MAX_TAG_NAME_LENGTH * 2)).max(MAX_TAGS_PER_BOOKMARK);
+const bookmarkIds = z.array(z.uuid()).min(1).max(MAX_BULK_BOOKMARKS);
+
 const createBookmark = z.object({
   url,
   title: title.optional(),
   description: description.optional(),
   note: note.optional(),
+  categoryId: z.uuid().nullish(),
+  tags: tagNames.optional(),
 });
+// One request, several bookmarks: move, tag or untag them (`categoryId: null` = inbox).
+const bulkChange = z.object({
+  ids: bookmarkIds,
+  categoryId: z.uuid().nullable().optional(),
+  addTags: tagNames.optional(),
+  removeTags: tagNames.optional(),
+});
+const bulkDelete = z.object({ ids: bookmarkIds });
 // `title` can't be cleared: an empty one falls back to the address, as when saving.
 const updateBookmark = z.object({
   url: url.optional(),
@@ -67,6 +84,9 @@ const updateBookmark = z.object({
     .nullish()
     .transform((v) => v ?? null)
     .optional(),
+  // `null` moves to the inbox; leaving it out keeps the place. `tags` replaces all of them.
+  categoryId: z.uuid().nullable().optional(),
+  tags: tagNames.optional(),
 });
 
 export function bookmarkRoutes({
@@ -88,6 +108,8 @@ export function bookmarkRoutes({
     imageUrl: bookmarks.imageUrl,
     metadataStatus: bookmarks.metadataStatus,
     createdBy: bookmarks.createdBy,
+    categoryId: bookmarks.categoryId,
+    tags: tagNamesOf(bookmarks.id),
     createdByName: users.name,
     createdAt: bookmarks.createdAt,
     updatedAt: bookmarks.updatedAt,
@@ -99,6 +121,24 @@ export function bookmarkRoutes({
 
   const isId = (value: string) => /^[0-9a-f-]{36}$/i.test(value);
   const notFound = { error: "not_found" as const };
+
+  /** Every id must be a bookmark of the workspace (ids of other collections count as unknown). */
+  async function allInWorkspace(workspaceId: string, ids: string[]) {
+    const unique = [...new Set(ids)];
+    const rows = await db
+      .select({ id: bookmarks.id })
+      .from(bookmarks)
+      .where(and(eq(bookmarks.workspaceId, workspaceId), inArray(bookmarks.id, unique)));
+    return rows.length === unique.length ? unique : null;
+  }
+
+  async function categoryExists(workspaceId: string, categoryId: string) {
+    const [row] = await db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(and(eq(categories.workspaceId, workspaceId), eq(categories.id, categoryId)));
+    return row !== undefined;
+  }
 
   async function load(workspaceId: string, bookmarkId: string) {
     const [row] = await select().where(
@@ -116,29 +156,81 @@ export function bookmarkRoutes({
           .orderBy(desc(bookmarks.createdAt), desc(bookmarks.id));
         return c.json(rows);
       })
+      // Several bookmarks at once; all or nothing (an unknown id changes nothing).
+      .post(
+        "/:workspaceId/bookmarks/bulk",
+        requireWorkspaceRole("editor"),
+        jsonBody(bulkChange),
+        async (c) => {
+          const workspaceId = c.get("workspace").id;
+          const input = c.req.valid("json");
+          const ids = await allInWorkspace(workspaceId, input.ids);
+          if (!ids) return c.json(notFound, 404);
+          if (input.categoryId && !(await categoryExists(workspaceId, input.categoryId))) {
+            return c.json(notFound, 404);
+          }
+          await db.transaction(async (tx) => {
+            if (input.categoryId !== undefined) {
+              await tx
+                .update(bookmarks)
+                .set({ categoryId: input.categoryId, updatedAt: new Date() })
+                .where(and(eq(bookmarks.workspaceId, workspaceId), inArray(bookmarks.id, ids)));
+            }
+            await changeTags(tx, workspaceId, ids, {
+              add: input.addTags ?? [],
+              remove: input.removeTags ?? [],
+            });
+          });
+          return c.json({ changed: ids.length });
+        },
+      )
+      .post(
+        "/:workspaceId/bookmarks/bulk-delete",
+        requireWorkspaceRole("editor"),
+        jsonBody(bulkDelete),
+        async (c) => {
+          const workspaceId = c.get("workspace").id;
+          const ids = await allInWorkspace(workspaceId, c.req.valid("json").ids);
+          if (!ids) return c.json(notFound, 404);
+          await db
+            .delete(bookmarks)
+            .where(and(eq(bookmarks.workspaceId, workspaceId), inArray(bookmarks.id, ids)));
+          await removeUnusedTags(db, workspaceId);
+          return c.json({ deleted: ids.length });
+        },
+      )
       .post(
         "/:workspaceId/bookmarks",
         requireWorkspaceRole("editor"),
         jsonBody(createBookmark),
         async (c) => {
           const input = c.req.valid("json");
+          const workspaceId = c.get("workspace").id;
+          if (input.categoryId && !(await categoryExists(workspaceId, input.categoryId))) {
+            return c.json(notFound, 404);
+          }
           const parsedUrl = new URL(input.url);
-          const [created] = await db
-            .insert(bookmarks)
-            .values({
-              workspaceId: c.get("workspace").id,
-              url: input.url,
-              normalizedUrl: normalizeBookmarkUrl(parsedUrl),
-              title: input.title ?? fallbackBookmarkTitle(parsedUrl),
-              description: input.description ?? null,
-              note: input.note ?? null,
-              // What was typed in is never replaced by what the page says (ADR 0104).
-              titleEdited: input.title !== undefined && input.title !== null,
-              descriptionEdited: input.description !== undefined && input.description !== null,
-              createdBy: c.get("user").id,
-            })
-            .returning({ id: bookmarks.id });
-          if (!created) throw new Error("bookmark insert returned no row");
+          const created = await db.transaction(async (tx) => {
+            const [row] = await tx
+              .insert(bookmarks)
+              .values({
+                workspaceId,
+                categoryId: input.categoryId ?? null,
+                url: input.url,
+                normalizedUrl: normalizeBookmarkUrl(parsedUrl),
+                title: input.title ?? fallbackBookmarkTitle(parsedUrl),
+                description: input.description ?? null,
+                note: input.note ?? null,
+                // What was typed in is never replaced by what the page says (ADR 0104).
+                titleEdited: input.title !== undefined && input.title !== null,
+                descriptionEdited: input.description !== undefined && input.description !== null,
+                createdBy: c.get("user").id,
+              })
+              .returning({ id: bookmarks.id });
+            if (!row) throw new Error("bookmark insert returned no row");
+            await changeTags(tx, workspaceId, [row.id], { set: input.tags ?? [] });
+            return row;
+          });
           metadata.schedule(c.get("workspace").id, created.id);
           const row = await load(c.get("workspace").id, created.id);
           return c.json(row, 201);
@@ -155,6 +247,9 @@ export function bookmarkRoutes({
           const input = c.req.valid("json");
           const current = await load(workspaceId, bookmarkId);
           if (!current) return c.json(notFound, 404);
+          if (input.categoryId && !(await categoryExists(workspaceId, input.categoryId))) {
+            return c.json(notFound, 404);
+          }
           const [flags] = await db
             .select({ title: bookmarks.titleEdited, description: bookmarks.descriptionEdited })
             .from(bookmarks)
@@ -168,6 +263,8 @@ export function bookmarkRoutes({
           const [updated] = await db
             .update(bookmarks)
             .set({
+              updatedAt: new Date(),
+              ...(input.categoryId !== undefined && { categoryId: input.categoryId }),
               ...(input.url && {
                 url: input.url,
                 normalizedUrl: normalizeBookmarkUrl(new URL(input.url)),
@@ -191,6 +288,7 @@ export function bookmarkRoutes({
             .where(and(eq(bookmarks.workspaceId, workspaceId), eq(bookmarks.id, bookmarkId)))
             .returning({ id: bookmarks.id });
           if (!updated) return c.json(notFound, 404);
+          if (input.tags) await changeTags(db, workspaceId, [bookmarkId], { set: input.tags });
           if (urlChanged) metadata.schedule(workspaceId, bookmarkId);
           return c.json(await load(workspaceId, bookmarkId));
         },
@@ -223,6 +321,7 @@ export function bookmarkRoutes({
           )
           .returning({ id: bookmarks.id });
         if (deleted.length === 0) return c.json(notFound, 404);
+        await removeUnusedTags(db, c.get("workspace").id);
         return c.body(null, 204);
       })
   );

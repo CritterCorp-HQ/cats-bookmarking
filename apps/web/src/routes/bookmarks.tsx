@@ -1,8 +1,13 @@
 import {
+  filterBookmarks,
+  INBOX,
   MAX_BOOKMARK_DESCRIPTION_LENGTH,
   MAX_BOOKMARK_NOTE_LENGTH,
   MAX_BOOKMARK_TITLE_LENGTH,
   MAX_BOOKMARK_URL_LENGTH,
+  MAX_TAG_NAME_LENGTH,
+  MAX_TAGS_PER_BOOKMARK,
+  tagKey,
 } from "@cats-bookmarking/core";
 import {
   ActionIcon,
@@ -11,29 +16,43 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   Group,
   Image,
   Modal,
+  Select,
   Stack,
+  TagsInput,
   Text,
   Textarea,
   TextInput,
   Title,
   Tooltip,
 } from "@mantine/core";
-import { IconAlertTriangle, IconPencil, IconPlus, IconRefresh } from "@tabler/icons-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { InferResponseType } from "hono/client";
+import {
+  IconAlertTriangle,
+  IconFolder,
+  IconPencil,
+  IconPlus,
+  IconRefresh,
+  IconX,
+} from "@tabler/icons-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api.ts";
 import { useFormat } from "../i18n/format.ts";
+import { BulkBar } from "./bookmarks-bulk.tsx";
+import {
+  type Bookmark,
+  categoryOptions,
+  invalidateOrganization,
+  useBookmarkFilter,
+  useBookmarks,
+  useCategories,
+  useTags,
+} from "./organization.ts";
 import { useCurrentWorkspace, useWorkspaceId } from "./workspaces.tsx";
-
-type Bookmark = InferResponseType<
-  (typeof api.workspaces)[":workspaceId"]["bookmarks"]["$get"],
-  200
->[number];
 
 /** The host without `www.`, shown next to the title. */
 function hostOf(url: string) {
@@ -44,7 +63,7 @@ function hostOf(url: string) {
   }
 }
 
-/** The collection's start page: add a URL, see, edit and delete the bookmarks. */
+/** The collection's start page: add a URL, see, filter, edit, organize and delete the bookmarks. */
 export function BookmarksPage() {
   const { t } = useTranslation();
   const workspace = useCurrentWorkspace();
@@ -52,33 +71,36 @@ export function BookmarksPage() {
   const queryClient = useQueryClient();
   const [url, setUrl] = useState("");
   const [editing, setEditing] = useState<Bookmark | null>(null);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const canEdit = workspace?.role !== "viewer";
-  const queryKey = ["workspaces", workspaceId, "bookmarks"];
+  const { filter, set: setFilter } = useBookmarkFilter();
 
-  const bookmarks = useQuery({
-    queryKey,
-    queryFn: async () => {
-      const res = await api.workspaces[":workspaceId"].bookmarks.$get({ param: { workspaceId } });
-      if (!res.ok) throw new Error(t("bookmarks.loadFailed"));
-      return res.json();
-    },
-    // Page metadata arrives shortly after saving (ADR 0104): look again until nothing is pending.
-    refetchInterval: (query) =>
-      query.state.data?.some((b) => b.metadataStatus === "pending") ? 2000 : false,
-  });
+  const bookmarks = useBookmarks();
+  const categories = useCategories();
+  const tags = useTags();
+  const categoryNames = new Map((categories.data ?? []).map((c) => [c.id, c.name]));
+  // A deleted category leaves the URL pointing nowhere: treat it like "everything".
+  const filterCategory =
+    filter.category === INBOX || (filter.category && categoryNames.has(filter.category))
+      ? filter.category
+      : undefined;
 
   const add = useMutation({
     mutationFn: async (value: string) => {
       const res = await api.workspaces[":workspaceId"].bookmarks.$post({
         param: { workspaceId },
-        json: { url: value },
+        json: {
+          url: value,
+          // Saved into the category that is open.
+          ...(filterCategory && filterCategory !== INBOX && { categoryId: filterCategory }),
+        },
       });
       if (res.status === 400) throw new Error(t("bookmarks.invalidUrl"));
       if (!res.ok) throw new Error(t("bookmarks.addFailed"));
     },
     onSuccess: async () => {
       setUrl("");
-      await queryClient.invalidateQueries({ queryKey });
+      await invalidateOrganization(queryClient, workspaceId);
     },
   });
 
@@ -88,7 +110,29 @@ export function BookmarksPage() {
   };
 
   if (!workspace) return null;
-  const list = bookmarks.data ?? [];
+  const all = bookmarks.data ?? [];
+  const list = filterBookmarks(all, categories.data ?? [], {
+    category: filterCategory,
+    tags: filter.tags,
+  });
+  const filtered = filterCategory !== undefined || filter.tags.length > 0;
+  const shown = new Set(list.map((b) => b.id));
+  // Only what is still on screen can be acted on.
+  const picked = [...selected].filter((id) => shown.has(id));
+  const toggle = (id: string) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  const categoryLabel =
+    filterCategory === INBOX
+      ? t("organization.inbox")
+      : filterCategory
+        ? categoryOptions(categories.data ?? []).find((o) => o.value === filterCategory)?.label
+        : undefined;
+
   return (
     <Stack gap="md" maw={860}>
       <Title order={2}>{workspace.name}</Title>
@@ -125,15 +169,104 @@ export function BookmarksPage() {
         </form>
       )}
 
+      {filtered && (
+        <Group gap="xs">
+          {categoryLabel && (
+            <Badge
+              size="lg"
+              variant="light"
+              leftSection={<IconFolder size={12} />}
+              rightSection={
+                <ActionIcon
+                  size="xs"
+                  variant="transparent"
+                  aria-label={t("organization.removeFilter", { name: categoryLabel })}
+                  onClick={() => setFilter({ category: undefined, tags: filter.tags })}
+                >
+                  <IconX size={12} />
+                </ActionIcon>
+              }
+              style={{ textTransform: "none" }}
+            >
+              {categoryLabel}
+            </Badge>
+          )}
+          {filter.tags.map((tag) => (
+            <Badge
+              key={tag}
+              size="lg"
+              variant="light"
+              color="grape"
+              rightSection={
+                <ActionIcon
+                  size="xs"
+                  variant="transparent"
+                  aria-label={t("organization.removeFilter", { name: tag })}
+                  onClick={() =>
+                    setFilter({
+                      category: filterCategory,
+                      tags: filter.tags.filter((name) => tagKey(name) !== tagKey(tag)),
+                    })
+                  }
+                >
+                  <IconX size={12} />
+                </ActionIcon>
+              }
+              style={{ textTransform: "none" }}
+            >
+              {tag}
+            </Badge>
+          ))}
+          <Button
+            size="compact-sm"
+            variant="subtle"
+            onClick={() => setFilter({ category: undefined, tags: [] })}
+          >
+            {t("organization.clearFilter")}
+          </Button>
+        </Group>
+      )}
+
+      {canEdit && picked.length > 0 && (
+        <BulkBar
+          ids={picked}
+          bookmarks={list.filter((b) => selected.has(b.id))}
+          onClear={() => setSelected(new Set())}
+        />
+      )}
+      {canEdit && list.length > 0 && picked.length === 0 && (
+        <Checkbox
+          size="xs"
+          label={t("organization.selectAll", { count: list.length })}
+          checked={false}
+          onChange={() => setSelected(new Set(list.map((b) => b.id)))}
+        />
+      )}
+
       {bookmarks.isError && <Alert color="red">{t("bookmarks.loadFailed")}</Alert>}
-      {bookmarks.isSuccess && list.length === 0 && (
+      {bookmarks.isSuccess && all.length === 0 && (
         <Text c="dimmed">{canEdit ? t("bookmarks.empty") : t("bookmarks.emptyViewer")}</Text>
+      )}
+      {bookmarks.isSuccess && all.length > 0 && list.length === 0 && (
+        <Text c="dimmed">{t("organization.nothingMatches")}</Text>
       )}
       <Stack gap="xs">
         {list.map((bookmark) => (
           <BookmarkRow
             key={bookmark.id}
             bookmark={bookmark}
+            categoryName={
+              bookmark.categoryId && filterCategory !== bookmark.categoryId
+                ? categoryNames.get(bookmark.categoryId)
+                : undefined
+            }
+            selected={canEdit ? selected.has(bookmark.id) : undefined}
+            onSelect={() => toggle(bookmark.id)}
+            onTag={(tag) =>
+              filter.tags.some((name) => tagKey(name) === tagKey(tag))
+                ? undefined
+                : setFilter({ category: filterCategory, tags: [...filter.tags, tag] })
+            }
             onEdit={canEdit ? () => setEditing(bookmark) : undefined}
           />
         ))}
@@ -142,8 +275,10 @@ export function BookmarksPage() {
       {editing && (
         <EditBookmarkModal
           bookmark={editing}
+          knownTags={(tags.data ?? []).map((tag) => tag.name)}
+          categories={categoryOptions(categories.data ?? [])}
           onClose={() => setEditing(null)}
-          onChanged={() => queryClient.invalidateQueries({ queryKey })}
+          onChanged={() => invalidateOrganization(queryClient, workspaceId)}
         />
       )}
     </Stack>
@@ -152,9 +287,19 @@ export function BookmarksPage() {
 
 function BookmarkRow({
   bookmark,
+  categoryName,
+  selected,
+  onSelect,
+  onTag,
   onEdit,
 }: {
   bookmark: Bookmark;
+  /** Shown when the list isn't already limited to this bookmark's category. */
+  categoryName: string | undefined;
+  /** `undefined` for viewers: no checkbox. */
+  selected: boolean | undefined;
+  onSelect: () => void;
+  onTag: (tag: string) => void;
   onEdit: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
@@ -162,6 +307,14 @@ function BookmarkRow({
   return (
     <Card withBorder padding="sm" radius="md">
       <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
+        {selected !== undefined && (
+          <Checkbox
+            checked={selected}
+            onChange={onSelect}
+            aria-label={t("organization.select", { title: bookmark.title })}
+            mt={2}
+          />
+        )}
         <Stack gap={2} style={{ minWidth: 0, flex: 1 }}>
           <Group gap="xs" wrap="nowrap">
             {bookmark.faviconUrl && <Favicon src={bookmark.faviconUrl} />}
@@ -186,6 +339,7 @@ function BookmarkRow({
           <Text size="xs" c="dimmed" truncate>
             {hostOf(bookmark.url)} · {format.date(bookmark.createdAt)}
             {bookmark.createdByName ? ` · ${bookmark.createdByName}` : ""}
+            {categoryName ? ` · ${categoryName}` : ""}
           </Text>
           {bookmark.description && (
             <Text size="sm" lineClamp={2}>
@@ -196,6 +350,24 @@ function BookmarkRow({
             <Text size="sm" c="dimmed" fs="italic" lineClamp={3}>
               {bookmark.note}
             </Text>
+          )}
+          {bookmark.tags.length > 0 && (
+            <Group gap={4} mt={2}>
+              {bookmark.tags.map((tag) => (
+                <Badge
+                  key={tag}
+                  size="sm"
+                  variant="light"
+                  color="grape"
+                  component="button"
+                  type="button"
+                  onClick={() => onTag(tag)}
+                  style={{ cursor: "pointer", textTransform: "none" }}
+                >
+                  {tag}
+                </Badge>
+              ))}
+            </Group>
           )}
         </Stack>
         {bookmark.imageUrl && <PreviewImage src={bookmark.imageUrl} />}
@@ -254,10 +426,15 @@ function PreviewImage({ src }: { src: string }) {
 
 function EditBookmarkModal({
   bookmark,
+  knownTags,
+  categories,
   onClose,
   onChanged,
 }: {
   bookmark: Bookmark;
+  /** Every tag of the collection, offered while typing. */
+  knownTags: string[];
+  categories: { value: string; label: string }[];
   onClose: () => void;
   onChanged: () => Promise<unknown>;
 }) {
@@ -267,6 +444,8 @@ function EditBookmarkModal({
   const [title, setTitle] = useState(bookmark.title);
   const [description, setDescription] = useState(bookmark.description ?? "");
   const [note, setNote] = useState(bookmark.note ?? "");
+  const [categoryId, setCategoryId] = useState<string | null>(bookmark.categoryId);
+  const [tagNames, setTagNames] = useState<string[]>(bookmark.tags);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const param = { workspaceId, bookmarkId: bookmark.id };
 
@@ -274,7 +453,7 @@ function EditBookmarkModal({
     mutationFn: async () => {
       const res = await api.workspaces[":workspaceId"].bookmarks[":bookmarkId"].$patch({
         param,
-        json: { url, title, description, note },
+        json: { url, title, description, note, categoryId, tags: tagNames },
       });
       if (res.status === 400) throw new Error(t("bookmarks.invalidUrl"));
       if (!res.ok) throw new Error(t("bookmarks.saveFailed"));
@@ -339,6 +518,27 @@ function EditBookmarkModal({
             maxLength={MAX_BOOKMARK_DESCRIPTION_LENGTH}
             value={description}
             onChange={(e) => setDescription(e.currentTarget.value)}
+          />
+          <Select
+            label={t("organization.category")}
+            placeholder={t("organization.inbox")}
+            data={categories}
+            value={categoryId}
+            onChange={setCategoryId}
+            clearable
+            searchable
+            nothingFoundMessage={t("organization.noCategories")}
+          />
+          <TagsInput
+            label={t("organization.tags")}
+            description={t("organization.tagsHint")}
+            data={knownTags}
+            value={tagNames}
+            onChange={setTagNames}
+            maxTags={MAX_TAGS_PER_BOOKMARK}
+            maxLength={MAX_TAG_NAME_LENGTH}
+            splitChars={[","]}
+            clearable
           />
           <Textarea
             label={t("bookmarks.note")}

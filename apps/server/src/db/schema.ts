@@ -5,6 +5,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   index,
   integer,
@@ -204,6 +205,40 @@ export const invitations = pgTable(
 // The app's own tables go here; each one belongs to a workspace (`workspaceId`, cascade).
 
 /**
+ * A folder for bookmarks (docs/domain/organization.md). Nested through `parentId`; deleting one
+ * deletes the ones below it, the bookmarks in them go back to the inbox (ADR 0105). The parent is
+ * checked to be in the same workspace by the routes.
+ */
+export const categories = pgTable(
+  "categories",
+  {
+    id: id(),
+    workspaceId: uuid()
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    parentId: uuid().references((): AnyPgColumn => categories.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.workspaceId, t.parentId)],
+);
+
+/** A label, unique per workspace regardless of case (docs/domain/organization.md). */
+export const tags = pgTable(
+  "tags",
+  {
+    id: id(),
+    workspaceId: uuid()
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("tags_workspace_id_name_key").on(t.workspaceId, sql`lower(${t.name})`)],
+);
+
+/**
  * A saved link (docs/domain/bookmarks.md). `url` is kept as entered; `normalizedUrl` only serves
  * to find duplicates (ADR 0103), which are allowed. `createdBy` is cleared when the person is
  * deleted, the bookmark stays.
@@ -229,9 +264,29 @@ export const bookmarks = pgTable(
     /** Page metadata fetch: `pending` until it ran, then `done` or `failed`. */
     metadataStatus: text().$type<"pending" | "done" | "failed">().notNull().default("pending"),
     metadataFetchedAt: timestamp({ withTimezone: true }),
+    /** `null` = inbox (unsorted). Deleting the category sends its bookmarks there. */
+    categoryId: uuid().references(() => categories.id, { onDelete: "set null" }),
     createdBy: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index().on(t.workspaceId, t.createdAt), index().on(t.workspaceId, t.normalizedUrl)],
+  (t) => [
+    index().on(t.workspaceId, t.createdAt),
+    index().on(t.workspaceId, t.normalizedUrl),
+    index().on(t.categoryId),
+  ],
+);
+
+/** Which tags a bookmark has. Belongs to the workspace through the bookmark. */
+export const bookmarkTags = pgTable(
+  "bookmark_tags",
+  {
+    bookmarkId: uuid()
+      .notNull()
+      .references(() => bookmarks.id, { onDelete: "cascade" }),
+    tagId: uuid()
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.bookmarkId, t.tagId] }), index().on(t.tagId)],
 );

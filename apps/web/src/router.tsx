@@ -361,6 +361,13 @@ const workspaceRoute = createRoute({
 const workspaceOverviewRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: "/",
+  // The bookmark list's filter: a category (id or "none" for the inbox) and tags, all required.
+  validateSearch: (search: Record<string, unknown>): { category?: string; tag?: string[] } => ({
+    ...(typeof search.category === "string" && { category: search.category }),
+    ...(Array.isArray(search.tag) && {
+      tag: search.tag.filter((tag): tag is string => typeof tag === "string").slice(0, 20),
+    }),
+  }),
   component: BookmarksPage,
 });
 const workspaceSettingsRoute = createRoute({

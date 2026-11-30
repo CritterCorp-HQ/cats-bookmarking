@@ -53,15 +53,15 @@ impossible. Status is updated as work lands.
 
 ### The app
 
-| ID  | Requirement                                                                                                                              | Status  | Where                                              |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
-| R1  | Add a bookmark directly in the UI.                                                                                                       | Done    | [bookmarks.md](domain/bookmarks.md)                |
-| R2  | Save the page currently open in the browser with a bookmarklet.                                                                          | Planned |                                                    |
-| R3  | Add bookmarks without signing in, through a secret, write-only drop link; a member approves them before anything else happens with them. | Planned | [ADR 0102](adr/0102-unauthenticated-drop-link.md)  |
-| R4  | The server fetches a page's metadata (title, description, favicon, preview image), but never a copy of the page.                         | Done    | [ADR 0104](adr/0104-page-metadata-fetch.md)        |
-| R5  | Bookmarks are organized with tags and categories.                                                                                        | Planned | [ADR 0100](adr/0100-collections-are-workspaces.md) |
-| R6  | Search over title, URL, description, notes and tags.                                                                                     | Planned |                                                    |
-| R7  | Import a browser's bookmark export (Netscape bookmark HTML).                                                                             | Planned |                                                    |
+| ID  | Requirement                                                                                                                              | Status  | Where                                             |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------- |
+| R1  | Add a bookmark directly in the UI.                                                                                                       | Done    | [bookmarks.md](domain/bookmarks.md)               |
+| R2  | Save the page currently open in the browser with a bookmarklet.                                                                          | Planned |                                                   |
+| R3  | Add bookmarks without signing in, through a secret, write-only drop link; a member approves them before anything else happens with them. | Planned | [ADR 0102](adr/0102-unauthenticated-drop-link.md) |
+| R4  | The server fetches a page's metadata (title, description, favicon, preview image), but never a copy of the page.                         | Done    | [ADR 0104](adr/0104-page-metadata-fetch.md)       |
+| R5  | Bookmarks are organized with tags and categories.                                                                                        | Done    | [organization.md](domain/organization.md)         |
+| R6  | Search over title, URL, description, notes and tags.                                                                                     | Planned |                                                   |
+| R7  | Import a browser's bookmark export (Netscape bookmark HTML).                                                                             | Planned |                                                   |
 
 ## Wishlist
 
