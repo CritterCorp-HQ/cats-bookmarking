@@ -6,7 +6,12 @@
  * itself and each redirect) is resolved first and refused unless all of its addresses are public.
  */
 import { isIP } from "node:net";
-import { type PageMetadata, parsePageMetadata } from "@cats-bookmarking/core";
+import {
+  AI_PAGE_EXCERPT_LENGTH,
+  type PageMetadata,
+  pageTextExcerpt,
+  parsePageMetadata,
+} from "@cats-bookmarking/core";
 import { isPublicAddress } from "../lib/address.ts";
 
 export interface FetchLimits {
@@ -39,6 +44,12 @@ export class PageFetchError extends Error {
     this.reason = reason;
   }
 }
+
+/**
+ * The page's metadata and the start of its readable text. The text is only handed to the AI
+ * integration (ADR 0106) in memory and never stored.
+ */
+export type FetchedPage = PageMetadata & { text: string };
 
 /** All addresses a host name points to (`dns.lookup(host, { all: true })` in production). */
 export type Resolve = (hostname: string) => Promise<string[]>;
@@ -120,7 +131,7 @@ export async function fetchPageMetadata({
   fetch: typeof globalThis.fetch;
   resolve: Resolve;
   limits?: FetchLimits;
-}): Promise<PageMetadata> {
+}): Promise<FetchedPage> {
   const signal = AbortSignal.timeout(limits.timeoutMs);
   try {
     let current = new URL(url);
@@ -155,7 +166,11 @@ export async function fetchPageMetadata({
         throw new PageFetchError("not_html", contentType);
       }
       const bytes = await readHead(res.body, limits.maxBytes, signal);
-      return parsePageMetadata(decoderFor(contentType, bytes).decode(bytes), current);
+      const html = decoderFor(contentType, bytes).decode(bytes);
+      return {
+        ...parsePageMetadata(html, current),
+        text: pageTextExcerpt(html, AI_PAGE_EXCERPT_LENGTH),
+      };
     }
   } catch (error) {
     if (error instanceof PageFetchError) throw error;

@@ -44,3 +44,4 @@ Status is one of _Proposed_, _Accepted_, _Superseded by NNNN_.
 | [0103](0103-bookmark-duplicates-and-url-normalization.md) | Duplicate bookmarks allowed and flagged, URLs compared normalized | Accepted |
 | [0104](0104-page-metadata-fetch.md)                       | Page metadata: one plain request, in the background, public only  | Accepted |
 | [0105](0105-categories-and-tags.md)                       | Categories and tags: nesting, order, deleting, merging            | Accepted |
+| [0106](0106-optional-ai-integration.md)                   | Optional AI integration per collection, OpenAI-compatible API     | Accepted |

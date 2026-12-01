@@ -32,7 +32,11 @@ hand: links can be dropped there without signing in, and are sorted later.
    search engine, no page archive. A feature that needs another service needs an ADR.
 6. **Saving is instant, sorting can wait.** Adding a link takes one action; tags, categories and
    cleaning up happen later, in the inbox.
-7. **Modern, calm layout.** Bookmarks are shown with their preview image and favicon, readable on
+7. **AI is optional and stays a helper.** A collection's owners may connect it to a language model
+   through an OpenAI-compatible API (hosted or local, e.g. Ollama); CATS starts no container for
+   it. Without that, no data leaves the server. The AI adds, but anything that restructures the
+   collection is a suggestion a person confirms ([ADR 0106](adr/0106-optional-ai-integration.md)).
+8. **Modern, calm layout.** Bookmarks are shown with their preview image and favicon, readable on
    a phone as on a desktop.
 
 ## Hard requirements
@@ -62,6 +66,7 @@ impossible. Status is updated as work lands.
 | R5  | Bookmarks are organized with tags and categories.                                                                                        | Done    | [organization.md](domain/organization.md)   |
 | R6  | Search over title, URL, description, notes and tags.                                                                                     | Planned |                                             |
 | R7  | Import a browser's bookmark export (Netscape bookmark HTML).                                                                             | Planned |                                             |
+| R8  | Optional, per collection: an AI model behind an OpenAI-compatible API adds tags, assigns or suggests categories and writes descriptions. | Done    | [ai.md](domain/ai.md)                       |
 
 ## Wishlist
 
@@ -74,5 +79,4 @@ impossible. Status is updated as work lands.
 - Hosting the app as a service for others.
 - Native mobile apps. The web app must work well on phones instead.
 - Archiving pages (full copies, screenshots, PDFs) and full-text search of page contents.
-- AI tagging or summaries.
 - A reader view or read-later features.

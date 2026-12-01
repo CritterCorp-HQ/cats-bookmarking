@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
+import { createAiService } from "../ai/service.ts";
 import { createApp } from "../app.ts";
 import { type AuthOptions, createAuth } from "../auth/auth.ts";
 import { createMetadataService } from "../bookmarks/metadata-service.ts";
@@ -120,6 +121,8 @@ export function createTestApp(
     version = "test",
     webDist,
     fetch = unexpectedFetch,
+    aiFetch = unexpectedFetch,
+    aiTimeoutMs,
     resolve = async () => ["93.184.216.34"],
     today,
     rateLimit = { enabled: false },
@@ -132,6 +135,9 @@ export function createTestApp(
     webDist?: string;
     /** Fake for outgoing HTTP. By default any call fails the test. */
     fetch?: typeof globalThis.fetch;
+    /** Fake for the AI integration's requests (ADR 0106); by default any call fails the test. */
+    aiFetch?: typeof globalThis.fetch;
+    aiTimeoutMs?: number;
     /** Fake DNS for the page metadata fetch; by default every name is a public address. */
     resolve?: Resolve;
     /** Pins today's date ("YYYY-MM-DD"). */
@@ -156,6 +162,13 @@ export function createTestApp(
   });
   const secrets = new SecretBox("test-secret-test-secret-test-secret-00");
   const metadata = createMetadataService({ db, fetch, resolve });
+  const ai = createAiService({
+    db,
+    fetch: aiFetch,
+    secrets,
+    metadata,
+    ...(aiTimeoutMs && { timeoutMs: aiTimeoutMs }),
+  });
   const app = createApp({
     db,
     auth,
@@ -165,6 +178,7 @@ export function createTestApp(
     updater,
     secrets,
     metadata,
+    ai,
     fetch,
     today,
     proxies: proxies && trustedProxies(proxies),
@@ -174,6 +188,13 @@ export function createTestApp(
     app,
     secrets,
     metadata,
+    ai,
+    /** Waits for every metadata fetch and the AI runs that follow them. */
+    async idle() {
+      await metadata.idle();
+      await ai.idle();
+      await metadata.idle();
+    },
     client: (options?: ClientOptions) => new TestClient(app, options),
   };
 }

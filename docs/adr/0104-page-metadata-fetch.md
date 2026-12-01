@@ -1,6 +1,6 @@
 # 0104 — Page metadata: one plain request, in the background, public addresses only
 
-- **Status:** Accepted
+- **Status:** Accepted (description rule amended by [ADR 0106](0106-optional-ai-integration.md))
 - **Date:** 2026-11-30
 
 ## Context

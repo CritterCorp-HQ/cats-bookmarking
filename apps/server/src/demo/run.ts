@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import { count } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { createAiService } from "../ai/service.ts";
 import { createApp } from "../app.ts";
 import { createAuth } from "../auth/auth.ts";
 import { drizzleOptions } from "../db/client.ts";
@@ -223,17 +224,26 @@ async function prepareDatabase(config: DemoConfig, appUrl: string): Promise<stri
     say(`seeding demo data up to ${today} …`);
     const started = Date.now();
     const auth = createAuth({ db, secret: config.secret, baseURL: appUrl });
+    const secrets = new SecretBox(config.secret);
+    // Nothing is fetched while seeding; the server resumes the pending bookmarks when it starts.
+    const metadata = {
+      schedule() {},
+      resumePending: async () => {},
+      idle: async () => {},
+      onFetchedForAi() {},
+    };
+    const noFetch = async () => {
+      throw new Error("the demo seed makes no outgoing requests");
+    };
     const app = createApp({
       db,
       auth,
       appUrl,
       version: "demo",
-      secrets: new SecretBox(config.secret),
-      // Nothing is fetched while seeding; the server resumes the pending bookmarks when it starts.
-      metadata: { schedule() {}, resumePending: async () => {}, idle: async () => {} },
-      fetch: async () => {
-        throw new Error("the demo seed makes no outgoing requests");
-      },
+      secrets,
+      metadata,
+      ai: createAiService({ db, fetch: noFetch, secrets, metadata }),
+      fetch: noFetch,
     });
     const summary = await seedDemo({
       db,

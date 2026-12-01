@@ -25,6 +25,13 @@ Decisions and deviations from Raindrop.io: [ADR 0105](../adr/0105-categories-and
 - **Delete:** removes the tag from all bookmarks.
 - Typing a tag suggests the collection's existing tags.
 
+## AI
+
+With the collection's [AI integration](ai.md) switched on, the model adds tags (never removes),
+puts uncategorized links into an existing category and suggests moves and new categories. It never
+creates a category or moves a categorized link itself: that happens on the "Vorschläge" screen
+below the categories in the sidebar. Moving a link by hand drops its open suggestion.
+
 ## Filtering
 
 The list filter is in the URL (`?category=<id|none>&tag=a&tag=b`), so a view can be linked and

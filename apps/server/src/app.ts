@@ -4,6 +4,8 @@ import { APIError } from "better-auth/api";
 import { count, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
+import { aiRoutes } from "./ai/routes.ts";
+import type { AiService } from "./ai/service.ts";
 import { type Auth, withInvitation } from "./auth/auth.ts";
 import { acceptInvitation, findOpenInvitation } from "./auth/invitations.ts";
 import { authMiddleware, type SessionEnv } from "./auth/middleware.ts";
@@ -40,6 +42,8 @@ export interface AppDeps {
   proxies?: TrustedProxies | undefined;
   /** Fetches page metadata for new bookmarks in the background (ADR 0104). */
   metadata: MetadataService;
+  /** Runs the collections' AI integrations after the metadata fetch (ADR 0106). */
+  ai: AiService;
   /** Where rejected cross-origin requests are reported (once per distinct origin). */
   log?: CsrfLog | undefined;
 }
@@ -57,6 +61,8 @@ export function createApi({
   version,
   updater,
   metadata,
+  ai,
+  secrets,
   proxies = trustedProxies([]),
 }: AppDeps) {
   const mw = authMiddleware({ auth, db });
@@ -194,9 +200,10 @@ export function createApi({
       .route("/workspaces", workspaceRoutes({ db, appUrl, mw }))
       // Domain routes: one `.route("/workspaces", …Routes({ db, mw }))` per area, see
       // workspaces/routes.ts for the access checks.
-      .route("/workspaces", bookmarkRoutes({ db, metadata, mw }))
+      .route("/workspaces", bookmarkRoutes({ db, metadata, ai, mw }))
       .route("/workspaces", organizationRoutes({ db, mw }))
-      .route("/workspaces", dropManagementRoutes({ db, appUrl, metadata, mw }))
+      .route("/workspaces", dropManagementRoutes({ db, appUrl, metadata, ai, mw }))
+      .route("/workspaces", aiRoutes({ db, ai, secrets, mw }))
   );
 }
 

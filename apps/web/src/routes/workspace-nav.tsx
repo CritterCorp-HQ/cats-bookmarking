@@ -1,14 +1,21 @@
 /** The navigation of a workspace (sidebar, a drawer on phones): the app's screens, then management. */
 import { Box, Divider, NavLink, Stack, Text, Title } from "@mantine/core";
-import { IconBookmarks, IconInbox, IconSettings, IconUsers } from "@tabler/icons-react";
+import {
+  IconBookmarks,
+  IconInbox,
+  IconSettings,
+  IconSparkles,
+  IconUsers,
+} from "@tabler/icons-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useAiStatus } from "./ai.tsx";
 import { InboxBadge, useInboxCount } from "./drop.tsx";
 import { OrganizationNav } from "./organization-nav.tsx";
 import { useCurrentWorkspace } from "./workspaces.tsx";
 
-type Section = "inbox" | "members" | "settings";
+type Section = "inbox" | "suggestions" | "members" | "settings";
 
 export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name: string }) {
   const { t } = useTranslation();
@@ -16,6 +23,7 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const canEdit = useCurrentWorkspace()?.role !== "viewer";
   const inboxCount = useInboxCount(workspaceId, canEdit).data;
+  const ai = useAiStatus();
   const base = `/workspaces/${workspaceId}`;
   const overviewActive = pathname === base || pathname === `${base}/`;
   const isActive = (path: string) => pathname === `${base}/${path}`;
@@ -51,7 +59,25 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
         "/workspaces/$workspaceId",
         overviewActive,
       )}
-      {overviewActive && <OrganizationNav workspaceId={workspaceId} canEdit={canEdit} />}
+      {(overviewActive || isActive("suggestions")) && (
+        <OrganizationNav
+          workspaceId={workspaceId}
+          canEdit={canEdit}
+          onOverview={overviewActive}
+          afterCategories={
+            // Editors and owners, while the AI is on or suggestions are open (ADR 0106).
+            ai && (ai.active || ai.suggestions > 0)
+              ? link(
+                  t("ai.suggestions.nav"),
+                  <IconSparkles size={16} stroke={1.5} />,
+                  "/workspaces/$workspaceId/suggestions",
+                  isActive("suggestions"),
+                  <InboxBadge count={ai.suggestions} />,
+                )
+              : null
+          }
+        />
+      )}
       {canEdit &&
         link(
           t("workspace.inbox"),

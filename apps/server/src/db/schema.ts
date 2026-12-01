@@ -255,15 +255,28 @@ export const bookmarks = pgTable(
     title: text().notNull(),
     description: text(),
     note: text(),
-    /** A person set the title / description: the page fetch (ADR 0104) never overwrites it. */
+    /** A person set the title: the page fetch (ADR 0104) never overwrites it. */
     titleEdited: boolean().notNull().default(false),
-    descriptionEdited: boolean().notNull().default(false),
+    /**
+     * Who wrote the description (ADR 0106): the page fetch (`page`), the AI integration (`ai`) or
+     * a person (`user`). The page fetch only fills a `page` description.
+     */
+    descriptionSource: text().$type<"page" | "ai" | "user">().notNull().default("page"),
     /** Hotlinked from the page (ADR 0104). */
     faviconUrl: text(),
     imageUrl: text(),
     /** Page metadata fetch: `pending` until it ran, then `done` or `failed`. */
     metadataStatus: text().$type<"pending" | "done" | "failed">().notNull().default("pending"),
     metadataFetchedAt: timestamp({ withTimezone: true }),
+    /**
+     * AI run (ADR 0106): `null` = none asked for, `pending` (runs after the metadata fetch), then
+     * `done` or `failed` (with `aiError`). `aiTrigger` says whether it was asked for by a person
+     * (`manual`) or by saving (`auto`); the two differ in what they may overwrite.
+     */
+    aiStatus: text().$type<"pending" | "done" | "failed">(),
+    aiTrigger: text().$type<"auto" | "manual">(),
+    aiError: text(),
+    aiRanAt: timestamp({ withTimezone: true }),
     /** `null` = inbox (unsorted). Deleting the category sends its bookmarks there. */
     categoryId: uuid().references(() => categories.id, { onDelete: "set null" }),
     createdBy: text().references(() => users.id, { onDelete: "set null" }),
@@ -322,4 +335,77 @@ export const dropSubmissions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.workspaceId, t.createdAt)],
+);
+
+/**
+ * The collection's connection to an OpenAI-compatible model (ADR 0106), set up by owners. The API
+ * key is sealed with `SecretBox` and never leaves the server. `enabled = false` pauses it without
+ * losing the settings.
+ */
+export const aiIntegrations = pgTable("ai_integrations", {
+  workspaceId: uuid()
+    .primaryKey()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  baseUrl: text().notNull(),
+  apiKey: text(),
+  model: text().notNull(),
+  enabled: boolean().notNull().default(true),
+  tags: boolean().notNull().default(true),
+  categories: boolean().notNull().default(true),
+  description: boolean().notNull().default(true),
+  /** Run for new bookmarks and approved drop-link entries. */
+  auto: boolean().notNull().default(true),
+  allowNewTags: boolean().notNull().default(true),
+  /** `null` = the page's language. */
+  descriptionLanguage: text(),
+  hints: text(),
+  lastError: text(),
+  lastErrorAt: timestamp({ withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/**
+ * The AI's open suggestion for a bookmark's category (docs/domain/ai.md): at most one per
+ * bookmark, either an existing category (`categoryId`) or a new one (`newName`, optional
+ * `newParentId`). It goes with the bookmark and with its target category.
+ */
+export const aiSuggestions = pgTable(
+  "ai_suggestions",
+  {
+    bookmarkId: uuid()
+      .primaryKey()
+      .references(() => bookmarks.id, { onDelete: "cascade" }),
+    workspaceId: uuid()
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    categoryId: uuid().references(() => categories.id, { onDelete: "cascade" }),
+    newName: text(),
+    newParentId: uuid().references(() => categories.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.workspaceId)],
+);
+
+/**
+ * Suggestions a person dismissed, so they are not made again: a move of one bookmark to one
+ * category (`bookmarkId` + `categoryId`), or a new category name for the whole collection
+ * (`newName`). Owners can clear the list.
+ */
+export const aiDismissals = pgTable(
+  "ai_dismissals",
+  {
+    id: id(),
+    workspaceId: uuid()
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    bookmarkId: uuid().references(() => bookmarks.id, { onDelete: "cascade" }),
+    categoryId: uuid().references(() => categories.id, { onDelete: "cascade" }),
+    newName: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("ai_dismissals_move_key").on(t.bookmarkId, t.categoryId),
+    uniqueIndex("ai_dismissals_name_key").on(t.workspaceId, sql`lower(${t.newName})`),
+  ],
 );

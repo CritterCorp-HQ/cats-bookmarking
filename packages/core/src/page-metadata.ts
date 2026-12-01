@@ -108,3 +108,17 @@ export function parsePageMetadata(html: string, base: URL): PageMetadata {
     ),
   };
 }
+
+/**
+ * Readable text of a page's body, for the AI integration (ADR 0106): scripts, styles and markup
+ * removed, entities decoded, whitespace collapsed, cut to `max` characters. Never stored.
+ */
+export function pageTextExcerpt(html: string, max: number): string {
+  const bodyStart = html.search(/<body\b/i);
+  const body = bodyStart === -1 ? html : html.slice(bodyStart);
+  const text = body
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(script|style|noscript|svg|template|iframe|head)\b[\s\S]*?<\/\1\s*>/gi, " ")
+    .replace(/<[^>]*>/g, " ");
+  return clean(text).slice(0, max).trim();
+}

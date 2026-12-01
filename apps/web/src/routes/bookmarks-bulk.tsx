@@ -12,11 +12,12 @@ import {
   TagsInput,
   Text,
 } from "@mantine/core";
-import { IconTag, IconTagOff, IconTrash, IconX } from "@tabler/icons-react";
+import { IconSparkles, IconTag, IconTagOff, IconTrash, IconX } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api.ts";
+import { useAiStatus, useRunAi } from "./ai.tsx";
 import {
   type Bookmark,
   categoryOptions,
@@ -44,6 +45,8 @@ export function BulkBar({
   const tags = useTags();
   const [dialog, setDialog] = useState<"add" | "remove" | "delete" | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  const ai = useAiStatus();
+  const runAi = useRunAi();
 
   const close = () => {
     setDialog(null);
@@ -82,7 +85,7 @@ export function BulkBar({
   });
 
   const present = [...new Set(bookmarks.flatMap((b) => b.tags))].sort(compareNames);
-  const error = bulk.error ?? remove.error;
+  const error = bulk.error ?? remove.error ?? runAi.error;
 
   return (
     <Paper withBorder p="xs" radius="md" pos="sticky" top={60} style={{ zIndex: 5 }}>
@@ -123,6 +126,18 @@ export function BulkBar({
           >
             {t("organization.bulk.removeTags")}
           </Button>
+          {ai?.active && (
+            <Button
+              size="xs"
+              variant="light"
+              color="violet"
+              leftSection={<IconSparkles size={14} />}
+              loading={runAi.isPending}
+              onClick={() => runAi.mutate(ids)}
+            >
+              {t("ai.bulkRun")}
+            </Button>
+          )}
           <Button
             size="xs"
             variant="light"
@@ -143,6 +158,11 @@ export function BulkBar({
           </Button>
         </Group>
         {error && dialog === null && <Alert color="red">{error.message}</Alert>}
+        {runAi.data && !runAi.isPending && (
+          <Text size="sm" c="violet">
+            {t("ai.bulkQueued", { count: runAi.data.queued })}
+          </Text>
+        )}
       </Stack>
 
       <Modal

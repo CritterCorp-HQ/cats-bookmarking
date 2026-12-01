@@ -37,9 +37,15 @@ function Labeled({ name, count }: { name: string; count: number | undefined }) {
 export function OrganizationNav({
   workspaceId,
   canEdit,
+  afterCategories,
+  onOverview = true,
 }: {
   workspaceId: string;
   canEdit: boolean;
+  /** Shown below the category tree (the AI's suggestions). */
+  afterCategories?: ReactNode;
+  /** Off another page (suggestions) nothing is highlighted as the current filter. */
+  onOverview?: boolean;
 }) {
   const { t } = useTranslation();
   const { filter } = useBookmarkFilter();
@@ -63,11 +69,18 @@ export function OrganizationNav({
     <NavLink
       key={key}
       renderRoot={(props) => (
-        <Link to="/workspaces/$workspaceId" params={{ workspaceId }} search={search} {...props} />
+        <Link
+          to="/workspaces/$workspaceId"
+          params={{ workspaceId }}
+          search={search}
+          // The router would mark a prefix of the address as current, which Mantine highlights.
+          activeOptions={{ exact: true, includeSearch: true }}
+          {...props}
+        />
       )}
       label={label}
       leftSection={icon}
-      active={active}
+      active={onOverview && active}
       style={rowStyle}
     />
   );
@@ -141,6 +154,7 @@ export function OrganizationNav({
             {t("organization.noCategories")}
           </Text>
         )}
+        {afterCategories}
       </Box>
       <Box>
         {heading(t("organization.tags"), "tags")}
@@ -156,6 +170,7 @@ export function OrganizationNav({
                 <Link
                   to="/workspaces/$workspaceId"
                   params={{ workspaceId }}
+                  activeOptions={{ exact: true, includeSearch: true }}
                   search={{
                     ...(filter.category && { category: filter.category }),
                     ...(next.length > 0 && { tag: next }),
@@ -164,7 +179,7 @@ export function OrganizationNav({
                 />
               )}
               label={<Labeled name={tag.name} count={tag.bookmarkCount} />}
-              active={active}
+              active={onOverview && active}
               style={rowStyle}
             />
           );

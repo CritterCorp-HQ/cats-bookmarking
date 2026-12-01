@@ -2,11 +2,22 @@
  * Fetches page metadata for bookmarks in the background (ADR 0104): in-process, one fetch per
  * bookmark at a time, started right after saving so saving stays instant. A bookmark whose fetch
  * did not finish (restart) is still `pending` and picked up again by `resumePending`.
+ *
+ * A bookmark waiting for an AI run (ADR 0106) is handed on after the fetch, with the page's text
+ * excerpt (in memory only) or, when the page could not be read, without it.
  */
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Database } from "../db/client.ts";
 import { bookmarks } from "../db/schema.ts";
 import { type FetchLimits, fetchPageMetadata, type Resolve } from "./page-fetcher.ts";
+
+/** The outcome of a fetch for a bookmark that waits for an AI run. */
+export interface FetchedForAi {
+  workspaceId: string;
+  bookmarkId: string;
+  /** The page's text excerpt; `null` when the page could not be read. */
+  pageText: string | null;
+}
 
 export interface MetadataLog {
   warn(object: object, message: string): void;
@@ -30,6 +41,10 @@ export function createMetadataService({
   const queue: { workspaceId: string; bookmarkId: string }[] = [];
   const queued = new Set<string>();
   const running = new Set<Promise<void>>();
+  let fetchedForAi: ((fetched: FetchedForAi) => void) | undefined;
+  const handOn = (rows: { aiStatus: string | null }[], fetched: FetchedForAi) => {
+    if (rows[0]?.aiStatus === "pending") fetchedForAi?.(fetched);
+  };
 
   async function run({ workspaceId, bookmarkId }: { workspaceId: string; bookmarkId: string }) {
     const where = and(eq(bookmarks.workspaceId, workspaceId), eq(bookmarks.id, bookmarkId));
@@ -46,24 +61,29 @@ export function createMetadataService({
     } catch (error) {
       log?.warn({ bookmarkId, error: String(error) }, "page metadata not fetched");
       // Only if the address is still the one that was fetched (it may have been edited meanwhile).
-      await db
+      const rows = await db
         .update(bookmarks)
         .set({ metadataStatus: "failed", metadataFetchedAt: new Date() })
-        .where(and(where, eq(bookmarks.url, row.url)));
+        .where(and(where, eq(bookmarks.url, row.url)))
+        .returning({ aiStatus: bookmarks.aiStatus });
+      handOn(rows, { workspaceId, bookmarkId, pageText: null });
       return;
     }
-    // Re-checked in SQL, so an edit made while the page was fetched is never overwritten.
-    await db
+    // Re-checked in SQL, so an edit made while the page was fetched is never overwritten. Only a
+    // description that came from the page is replaced; a person's or the AI's stays.
+    const rows = await db
       .update(bookmarks)
       .set({
         title: sql`case when ${bookmarks.titleEdited} or ${result.title}::text is null then ${bookmarks.title} else ${result.title} end`,
-        description: sql`case when ${bookmarks.descriptionEdited} or ${result.description}::text is null then ${bookmarks.description} else ${result.description} end`,
+        description: sql`case when ${bookmarks.descriptionSource} <> 'page' or ${result.description}::text is null then ${bookmarks.description} else ${result.description} end`,
         faviconUrl: result.faviconUrl,
         imageUrl: result.imageUrl,
         metadataStatus: "done",
         metadataFetchedAt: new Date(),
       })
-      .where(and(where, eq(bookmarks.url, row.url)));
+      .where(and(where, eq(bookmarks.url, row.url)))
+      .returning({ aiStatus: bookmarks.aiStatus });
+    handOn(rows, { workspaceId, bookmarkId, pageText: result.text });
   }
 
   function pump() {
@@ -82,6 +102,10 @@ export function createMetadataService({
   }
 
   return {
+    /** Who receives the bookmarks that wait for an AI run once their page was read (or not). */
+    onFetchedForAi(listener: (fetched: FetchedForAi) => void) {
+      fetchedForAi = listener;
+    },
     /** Queues a fetch (a bookmark already waiting is not queued twice). Returns at once. */
     schedule(workspaceId: string, bookmarkId: string) {
       if (queued.has(bookmarkId)) return;
