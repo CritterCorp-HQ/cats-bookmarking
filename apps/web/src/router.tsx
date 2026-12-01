@@ -89,7 +89,7 @@ function AppTitle() {
   const { t } = useTranslation();
   return (
     <Group gap="xs" wrap="nowrap">
-      <Image src="/favicon.svg" alt="" w={32} h={32} />
+      <Image src="/logo.png" alt="" w={32} h={32} />
       <Title order={4}>{t("common.appName")}</Title>
     </Group>
   );
@@ -106,7 +106,7 @@ function PublicLayout() {
         <LanguageMenu />
       </Group>
       <Container size={460} pb="xl">
-        <Image src="/logo.svg" alt="" w={180} h={180} mx="auto" mb="lg" />
+        <Image src="/logo.png" alt="" w={180} h={180} mx="auto" mb="lg" />
         <Paper withBorder p="xl" radius="md">
           <Outlet />
         </Paper>
