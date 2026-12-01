@@ -3,8 +3,10 @@
  * so the data obeys the same rules as data a person enters. Only what the API cannot do (e.g.
  * state an import or a background job would leave) is written directly through `db`.
  */
+import { and, eq } from "drizzle-orm";
 import type { Database } from "../db/client.ts";
-import type { DemoDataset, DemoWorkspace } from "./dataset.ts";
+import { aiIntegrations, aiSuggestions, bookmarks } from "../db/schema.ts";
+import type { DemoAi, DemoDataset, DemoWorkspace } from "./dataset.ts";
 
 /** What the seed needs from a client: requests to `/api/…` with a session. */
 export interface ApiClient {
@@ -72,6 +74,7 @@ export interface SeedSummary {
 }
 
 export async function seedDemo({
+  db,
   client,
   dataset,
   log = () => {},
@@ -99,8 +102,22 @@ export async function seedDemo({
   await call(owner, "POST", `/workspaces/${main.id}/invitations`, dataset.invitation);
 
   // After the partner joined, so their bookmarks carry their name.
-  await seedBookmarks({ owner, partner, workspaceId: main.id, workspace: dataset.main });
+  const mainCategories = await seedBookmarks({
+    owner,
+    partner,
+    workspaceId: main.id,
+    workspace: dataset.main,
+  });
   await seedBookmarks({ owner, partner, workspaceId: second.id, workspace: dataset.second });
+  if (dataset.main.ai) {
+    await seedAi({
+      db,
+      owner,
+      workspaceId: main.id,
+      ai: dataset.main.ai,
+      categoryFor: mainCategories,
+    });
+  }
 
   return { workspaces: 2 };
 }
@@ -155,5 +172,74 @@ async function seedBookmarks({
       ...bookmark,
       ...(categoryId && { categoryId }),
     });
+  }
+  return categoryFor;
+}
+
+/**
+ * The integration is set up through the API (switched on, but not automatic: the demo has no
+ * model). What earlier runs left is written directly, as a background job would.
+ */
+async function seedAi({
+  db,
+  owner,
+  workspaceId,
+  ai,
+  categoryFor,
+}: {
+  db: Database;
+  owner: ApiClient;
+  workspaceId: string;
+  ai: DemoAi;
+  categoryFor: (path: string) => Promise<string | null>;
+}) {
+  await call(owner, "PUT", `/workspaces/${workspaceId}/ai/settings`, {
+    baseUrl: ai.baseUrl,
+    model: ai.model,
+    enabled: true,
+    auto: false,
+    tags: true,
+    allowNewTags: true,
+    categories: true,
+    description: true,
+    descriptionLanguage: "de",
+    hints: "Tags auf Deutsch, im Singular.",
+  });
+  const idOf = async (url: string) => {
+    const [row] = await db
+      .select({ id: bookmarks.id })
+      .from(bookmarks)
+      .where(and(eq(bookmarks.workspaceId, workspaceId), eq(bookmarks.url, url)));
+    if (!row) throw new Error(`demo seed: no bookmark ${url}`);
+    return row.id;
+  };
+  for (const { url, description } of ai.described) {
+    await db
+      .update(bookmarks)
+      .set({ description, descriptionSource: "ai", aiStatus: "done", aiTrigger: "manual" })
+      .where(eq(bookmarks.id, await idOf(url)));
+  }
+  for (const suggestion of ai.suggestions) {
+    const bookmarkId = await idOf(suggestion.url);
+    await db.insert(aiSuggestions).values(
+      "category" in suggestion
+        ? { bookmarkId, workspaceId, categoryId: await categoryFor(suggestion.category) }
+        : {
+            bookmarkId,
+            workspaceId,
+            newName: suggestion.newName,
+            newParentId: suggestion.parent ? await categoryFor(suggestion.parent) : null,
+          },
+    );
+  }
+  for (const { url, error } of ai.failed) {
+    await db
+      .update(bookmarks)
+      .set({ aiStatus: "failed", aiTrigger: "manual", aiError: error, aiRanAt: new Date() })
+      .where(eq(bookmarks.id, await idOf(url)));
+    await db
+      .update(aiIntegrations)
+      .set({ lastError: error, lastErrorAt: new Date() })
+      .where(eq(aiIntegrations.workspaceId, workspaceId));
   }
 }

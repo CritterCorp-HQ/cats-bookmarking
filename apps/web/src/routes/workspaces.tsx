@@ -19,6 +19,7 @@ import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api.ts";
 import { meQuery } from "../session.ts";
+import { AiSettings } from "./ai.tsx";
 import { DropLinkSettings } from "./drop.tsx";
 import { WorkspaceNav } from "./workspace-nav.tsx";
 
@@ -223,6 +224,7 @@ export function WorkspaceSettingsPage() {
         </Card>
       )}
       {workspace.role === "owner" && <DropLinkSettings />}
+      {workspace.role === "owner" && <AiSettings />}
     </Stack>
   );
 }

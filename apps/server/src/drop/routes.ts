@@ -18,6 +18,7 @@ import {
 import { and, asc, count, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
+import type { AiService } from "../ai/service.ts";
 import { hashToken, newInvitationToken } from "../auth/invitations.ts";
 import type { authMiddleware, SessionEnv } from "../auth/middleware.ts";
 import type { MetadataService } from "../bookmarks/metadata-service.ts";
@@ -107,11 +108,13 @@ export function dropManagementRoutes({
   db,
   appUrl,
   metadata,
+  ai,
   mw: { requireSession, requireWorkspaceRole },
 }: {
   db: Database;
   appUrl: string;
   metadata: MetadataService;
+  ai: AiService;
   mw: ReturnType<typeof authMiddleware>;
 }) {
   const link = (token: string) => `${appUrl.replace(/\/$/, "")}/drop/${token}`;
@@ -159,11 +162,13 @@ export function dropManagementRoutes({
           .orderBy(asc(dropSubmissions.createdAt), asc(dropSubmissions.id));
         return c.json(rows);
       })
-      // Turns the entry into an ordinary bookmark; only now the page is fetched.
+      // Turns the entry into an ordinary bookmark; only now the page is fetched, and only now the
+      // AI integration may see it (ADR 0106).
       .post("/:workspaceId/inbox/:entryId/approve", requireWorkspaceRole("editor"), async (c) => {
         const workspaceId = c.get("workspace").id;
         const entryId = c.req.param("entryId");
         if (!isUuid(entryId)) return c.json(notFound, 404);
+        const autoRun = await ai.autoRunValues(workspaceId);
         const created = await db.transaction(async (tx) => {
           // Deleting first makes two parallel approvals produce one bookmark.
           const [entry] = await tx
@@ -183,6 +188,7 @@ export function dropManagementRoutes({
               title: fallbackBookmarkTitle(url),
               note: entry.note,
               createdBy: c.get("user").id,
+              ...autoRun,
             })
             .returning({ id: bookmarks.id });
           if (!row) throw new Error("bookmark insert returned no row");

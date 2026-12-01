@@ -45,9 +45,12 @@ export function useBookmarks() {
       if (!res.ok) throw new Error(t("bookmarks.loadFailed"));
       return res.json();
     },
-    // Page metadata arrives shortly after saving (ADR 0104): look again until nothing is pending.
+    // Page metadata and AI runs finish shortly after saving (ADR 0104, 0106): look again until
+    // nothing is pending.
     refetchInterval: (query) =>
-      query.state.data?.some((b) => b.metadataStatus === "pending") ? 2000 : false,
+      query.state.data?.some((b) => b.metadataStatus === "pending" || b.aiStatus === "pending")
+        ? 2000
+        : false,
   });
 }
 

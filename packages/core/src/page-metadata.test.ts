@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePageMetadata } from "./page-metadata.ts";
+import { pageTextExcerpt, parsePageMetadata } from "./page-metadata.ts";
 
 const base = new URL("https://www.example.com/articles/one");
 
@@ -68,5 +68,22 @@ describe("parsePageMetadata", () => {
   it("cuts overlong text", () => {
     const html = `<head><title>${"x".repeat(1000)}</title></head>`;
     expect(parsePageMetadata(html, base).title).toHaveLength(300);
+  });
+});
+
+describe("pageTextExcerpt", () => {
+  it("keeps the readable text of the body and drops scripts, styles and markup", () => {
+    const html = `<html><head><title>T</title><style>p{color:red}</style></head>
+      <body><nav>Menu</nav><script>var x = "<p>no</p>";</script>
+      <!-- hidden --><p>Tides &amp;  winds</p><noscript>enable js</noscript><p>are &lt;fun&gt;</p></body></html>`;
+    expect(pageTextExcerpt(html, 1000)).toBe("Menu Tides & winds are <fun>");
+  });
+
+  it("cuts to the limit", () => {
+    expect(pageTextExcerpt(`<body>${"word ".repeat(100)}</body>`, 12)).toBe("word word wo");
+  });
+
+  it("reads a fragment without a body", () => {
+    expect(pageTextExcerpt("<p>Just this</p>", 100)).toBe("Just this");
   });
 });

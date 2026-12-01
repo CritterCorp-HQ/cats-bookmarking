@@ -5,20 +5,22 @@ categories, metadata, capture and search build on it ([vision](../vision.md)).
 
 ## Fields
 
-| Field            | Notes                                                                                   |
-| ---------------- | --------------------------------------------------------------------------------------- |
-| `url`            | As entered (a missing `https://` is added); only `http`/`https`, up to 2048 characters. |
-| `title`          | Optional when saving; then the address without scheme and `www.`. Never empty.          |
-| `description`    | Optional, up to 2000 characters. Filled from the page unless a person set it.           |
-| `faviconUrl`     | Icon of the page, hotlinked; read from the page (see below).                            |
-| `imageUrl`       | Preview image of the page (Open Graph / Twitter card), hotlinked.                       |
-| `metadataStatus` | `pending` until the page was read, then `done` or `failed`.                             |
-| `categoryId`     | Optional category (none = inbox); see [organization](organization.md).                  |
-| `tags`           | Tag names, alphabetical; see [organization](organization.md).                           |
-| `note`           | Optional, up to 10000 characters. The members' own words.                               |
-| `createdBy`      | The member who saved it; cleared when that account is deleted, the bookmark stays.      |
-| `createdAt`      | Also the sort order: newest first.                                                      |
-| `updatedAt`      |                                                                                         |
+| Field               | Notes                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `url`               | As entered (a missing `https://` is added); only `http`/`https`, up to 2048 characters.     |
+| `title`             | Optional when saving; then the address without scheme and `www.`. Never empty.              |
+| `description`       | Optional, up to 2000 characters. What the page is about: from the page, the AI or a person. |
+| `descriptionSource` | `page`, `ai` (shown with a "KI" badge) or `user`; see below.                                |
+| `faviconUrl`        | Icon of the page, hotlinked; read from the page (see below).                                |
+| `imageUrl`          | Preview image of the page (Open Graph / Twitter card), hotlinked.                           |
+| `metadataStatus`    | `pending` until the page was read, then `done` or `failed`.                                 |
+| `aiStatus`          | AI run ([ai](ai.md)): `null`, `pending`, `done` or `failed` (reason in `aiError`).          |
+| `categoryId`        | Optional category (none = inbox); see [organization](organization.md).                      |
+| `tags`              | Tag names, alphabetical; see [organization](organization.md).                               |
+| `note`              | Optional, up to 10000 characters. The members' own words; never changed automatically.      |
+| `createdBy`         | The member who saved it; cleared when that account is deleted, the bookmark stays.          |
+| `createdAt`         | Also the sort order: newest first.                                                          |
+| `updatedAt`         |                                                                                             |
 
 Bookmarks belong to exactly one collection and are deleted with it
 ([ADR 0027](../adr/0027-workspace-as-isolation-boundary.md)).
@@ -38,8 +40,12 @@ fills title, description, icon and preview image ([ADR 0104](../adr/0104-page-me
 `bookmarks/page-fetcher.ts`, `bookmarks/metadata-service.ts`, parser in `packages/core`).
 
 - Saving never waits for it; the list polls while a bookmark is `pending`.
-- A title or description a person entered or changed is never overwritten, also not by "read page
-  again". A fetched title replaces the address-as-title; a page without one leaves it.
+- A title a person entered or changed is never overwritten, also not by "read page again". A
+  fetched title replaces the address-as-title; a page without one leaves it.
+- The description is only filled from the page while it came from the page
+  (`descriptionSource = page`); one a person set (`user`) or the AI wrote (`ai`) stays. Changing the
+  address clears a `page` or `ai` description. The AI's rules for the description are in
+  [ai](ai.md#what-the-ai-changes): automatic runs keep a person's, manual runs replace any.
 - Only public addresses are fetched; loopback, private and link-local ones (and redirects into
   them) fail the fetch. Intranet pages therefore get no metadata yet.
 - Limits: 10 s, first 1 MiB, 5 redirects, HTML only. Nothing but the metadata is kept.
@@ -54,7 +60,9 @@ Under `/api/workspaces/:workspaceId/bookmarks` (`apps/server/src/bookmarks/route
 | `POST /`                    | editor | `{ url, title?, description?, note?, categoryId?, tags? }` → 201.         |
 | `PATCH /:bookmarkId`        | editor | Any of the above plus `categoryId`, `tags`. A blank `title` is ignored.   |
 | `POST /:bookmarkId/refresh` | editor | Reads the page again → 202 with the bookmark (`metadataStatus: pending`). |
-| `DELETE /:bookmarkId`       | editor | 204.                                                                      |
+
+AI runs on bookmarks (`POST /ai/run`) are in [ai](ai.md#api).
+| `DELETE /:bookmarkId` | editor | 204. |
 
 A bookmark id of another collection is a 404, like one that doesn't exist. Bulk move, tag and
 delete are in [organization](organization.md#api). The list is not paginated yet; it will be
@@ -66,7 +74,8 @@ The collection's start page is the bookmark list (`apps/web/src/routes/bookmarks
 field on top, below it a compact list (title, host, date, author, description, note; one column
 that works at phone width). The pencil opens a dialog to edit all fields or delete the bookmark.
 Each row shows the page's icon next to the title and its preview image at the right; both are
-hidden when they don't load. The edit dialog has "Seite neu einlesen".
+hidden when they don't load. The edit dialog has "Seite neu einlesen" and, when the collection's AI
+integration is on, "Mit KI sortieren"; rows show the AI's state and a "KI" badge on its descriptions.
 
 ## Demo data
 

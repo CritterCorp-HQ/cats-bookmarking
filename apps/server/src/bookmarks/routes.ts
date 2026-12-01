@@ -21,9 +21,10 @@ import {
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
+import type { AiService } from "../ai/service.ts";
 import type { authMiddleware, SessionEnv } from "../auth/middleware.ts";
 import type { Database } from "../db/client.ts";
-import { bookmarks, categories, users } from "../db/schema.ts";
+import { aiSuggestions, bookmarks, categories, users } from "../db/schema.ts";
 import { jsonBody } from "../lib/validate.ts";
 import { changeTags, removeUnusedTags, tagNamesOf } from "../organization/tags.ts";
 import type { MetadataService } from "./metadata-service.ts";
@@ -92,10 +93,12 @@ const updateBookmark = z.object({
 export function bookmarkRoutes({
   db,
   metadata,
+  ai,
   mw: { requireSession, requireWorkspaceRole },
 }: {
   db: Database;
   metadata: MetadataService;
+  ai: AiService;
   mw: ReturnType<typeof authMiddleware>;
 }) {
   const columns = {
@@ -103,10 +106,13 @@ export function bookmarkRoutes({
     url: bookmarks.url,
     title: bookmarks.title,
     description: bookmarks.description,
+    descriptionSource: bookmarks.descriptionSource,
     note: bookmarks.note,
     faviconUrl: bookmarks.faviconUrl,
     imageUrl: bookmarks.imageUrl,
     metadataStatus: bookmarks.metadataStatus,
+    aiStatus: bookmarks.aiStatus,
+    aiError: bookmarks.aiError,
     createdBy: bookmarks.createdBy,
     categoryId: bookmarks.categoryId,
     tags: tagNamesOf(bookmarks.id),
@@ -175,6 +181,8 @@ export function bookmarkRoutes({
                 .update(bookmarks)
                 .set({ categoryId: input.categoryId, updatedAt: new Date() })
                 .where(and(eq(bookmarks.workspaceId, workspaceId), inArray(bookmarks.id, ids)));
+              // Moved by hand: the AI's suggestions for these links lapse (ADR 0106).
+              await tx.delete(aiSuggestions).where(inArray(aiSuggestions.bookmarkId, ids));
             }
             await changeTags(tx, workspaceId, ids, {
               add: input.addTags ?? [],
@@ -210,6 +218,7 @@ export function bookmarkRoutes({
             return c.json(notFound, 404);
           }
           const parsedUrl = new URL(input.url);
+          const autoRun = await ai.autoRunValues(workspaceId);
           const created = await db.transaction(async (tx) => {
             const [row] = await tx
               .insert(bookmarks)
@@ -223,8 +232,10 @@ export function bookmarkRoutes({
                 note: input.note ?? null,
                 // What was typed in is never replaced by what the page says (ADR 0104).
                 titleEdited: input.title !== undefined && input.title !== null,
-                descriptionEdited: input.description !== undefined && input.description !== null,
+                descriptionSource:
+                  input.description !== undefined && input.description !== null ? "user" : "page",
                 createdBy: c.get("user").id,
+                ...autoRun,
               })
               .returning({ id: bookmarks.id });
             if (!row) throw new Error("bookmark insert returned no row");
@@ -251,7 +262,7 @@ export function bookmarkRoutes({
             return c.json(notFound, 404);
           }
           const [flags] = await db
-            .select({ title: bookmarks.titleEdited, description: bookmarks.descriptionEdited })
+            .select({ title: bookmarks.titleEdited, description: bookmarks.descriptionSource })
             .from(bookmarks)
             .where(eq(bookmarks.id, bookmarkId));
           const urlChanged = input.url !== undefined && input.url !== current.url;
@@ -260,6 +271,7 @@ export function bookmarkRoutes({
           const titleEdited = !!input.title && input.title !== current.title;
           const descriptionEdited =
             input.description !== undefined && input.description !== current.description;
+          const moved = input.categoryId !== undefined && input.categoryId !== current.categoryId;
           const [updated] = await db
             .update(bookmarks)
             .set({
@@ -273,7 +285,7 @@ export function bookmarkRoutes({
               ...(input.description !== undefined && { description: input.description }),
               ...(input.note !== undefined && { note: input.note }),
               ...(titleEdited && { titleEdited: true }),
-              ...(descriptionEdited && { descriptionEdited: true }),
+              ...(descriptionEdited && { descriptionSource: "user" as const }),
               // Another page: what was read from the old one goes, the new one is fetched.
               ...(urlChanged && {
                 faviconUrl: null,
@@ -282,12 +294,18 @@ export function bookmarkRoutes({
                 metadataFetchedAt: null,
                 ...(!titleEdited &&
                   !flags?.title && { title: fallbackBookmarkTitle(new URL(input.url ?? "")) }),
-                ...(!descriptionEdited && !flags?.description && { description: null }),
+                // The page's or the AI's description was about the old page.
+                ...(!descriptionEdited &&
+                  flags?.description !== "user" && {
+                    description: null,
+                    descriptionSource: "page" as const,
+                  }),
               }),
             })
             .where(and(eq(bookmarks.workspaceId, workspaceId), eq(bookmarks.id, bookmarkId)))
             .returning({ id: bookmarks.id });
           if (!updated) return c.json(notFound, 404);
+          if (moved) await db.delete(aiSuggestions).where(eq(aiSuggestions.bookmarkId, bookmarkId));
           if (input.tags) await changeTags(db, workspaceId, [bookmarkId], { set: input.tags });
           if (urlChanged) metadata.schedule(workspaceId, bookmarkId);
           return c.json(await load(workspaceId, bookmarkId));

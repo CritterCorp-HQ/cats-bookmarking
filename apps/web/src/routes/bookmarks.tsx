@@ -35,6 +35,7 @@ import {
   IconPencil,
   IconPlus,
   IconRefresh,
+  IconSparkles,
   IconX,
 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -42,6 +43,7 @@ import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api.ts";
 import { useFormat } from "../i18n/format.ts";
+import { AiBadge, AiRunStatus, useAiStatus, useRunAi } from "./ai.tsx";
 import { BulkBar } from "./bookmarks-bulk.tsx";
 import {
   type Bookmark,
@@ -335,6 +337,7 @@ function BookmarkRow({
                 </Badge>
               </Tooltip>
             )}
+            <AiRunStatus bookmark={bookmark} canRun={onEdit !== undefined} />
           </Group>
           <Text size="xs" c="dimmed" truncate>
             {hostOf(bookmark.url)} · {format.date(bookmark.createdAt)}
@@ -343,6 +346,11 @@ function BookmarkRow({
           </Text>
           {bookmark.description && (
             <Text size="sm" lineClamp={2}>
+              {bookmark.descriptionSource === "ai" && (
+                <>
+                  <AiBadge />{" "}
+                </>
+              )}
               {bookmark.description}
             </Text>
           )}
@@ -448,6 +456,8 @@ function EditBookmarkModal({
   const [tagNames, setTagNames] = useState<string[]>(bookmark.tags);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const param = { workspaceId, bookmarkId: bookmark.id };
+  const ai = useAiStatus();
+  const runAi = useRunAi(onClose);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -487,7 +497,7 @@ function EditBookmarkModal({
     },
   });
 
-  const error = save.error ?? remove.error ?? refresh.error;
+  const error = save.error ?? remove.error ?? refresh.error ?? runAi.error;
   return (
     <Modal opened onClose={onClose} title={t("bookmarks.editTitle")} fullScreen={false}>
       <form
@@ -511,7 +521,14 @@ function EditBookmarkModal({
             onChange={(e) => setTitle(e.currentTarget.value)}
           />
           <Textarea
-            label={t("bookmarks.description")}
+            label={
+              <>
+                {t("bookmarks.description")}{" "}
+                {bookmark.descriptionSource === "ai" && description === bookmark.description && (
+                  <AiBadge />
+                )}
+              </>
+            }
             autosize
             minRows={2}
             maxRows={6}
@@ -550,24 +567,45 @@ function EditBookmarkModal({
             value={note}
             onChange={(e) => setNote(e.currentTarget.value)}
           />
-          <Tooltip label={t("bookmarks.refreshHint")} multiline w={280}>
-            <Button
-              variant="light"
-              size="xs"
-              leftSection={<IconRefresh size={14} />}
-              loading={refresh.isPending}
-              disabled={bookmark.metadataStatus === "pending"}
-              onClick={() => refresh.mutate()}
-              style={{ alignSelf: "flex-start" }}
-            >
-              {bookmark.metadataStatus === "pending"
-                ? t("bookmarks.metadataPending")
-                : t("bookmarks.refresh")}
-            </Button>
-          </Tooltip>
+          <Group gap="xs">
+            <Tooltip label={t("bookmarks.refreshHint")} multiline w={280}>
+              <Button
+                variant="light"
+                size="xs"
+                leftSection={<IconRefresh size={14} />}
+                loading={refresh.isPending}
+                disabled={bookmark.metadataStatus === "pending"}
+                onClick={() => refresh.mutate()}
+              >
+                {bookmark.metadataStatus === "pending"
+                  ? t("bookmarks.metadataPending")
+                  : t("bookmarks.refresh")}
+              </Button>
+            </Tooltip>
+            {ai?.active && (
+              <Tooltip label={t("ai.runHint")} multiline w={300}>
+                <Button
+                  variant="light"
+                  color="violet"
+                  size="xs"
+                  leftSection={<IconSparkles size={14} />}
+                  loading={runAi.isPending}
+                  disabled={bookmark.aiStatus === "pending"}
+                  onClick={() => runAi.mutate([bookmark.id])}
+                >
+                  {bookmark.aiStatus === "pending" ? t("ai.pending") : t("ai.run")}
+                </Button>
+              </Tooltip>
+            )}
+          </Group>
           {bookmark.metadataStatus === "failed" && (
             <Text size="xs" c="dimmed">
               {t("bookmarks.metadataFailed")}
+            </Text>
+          )}
+          {bookmark.aiStatus === "failed" && (
+            <Text size="xs" c="red" style={{ overflowWrap: "anywhere" }}>
+              {t("ai.failedHint", { error: bookmark.aiError ?? "" })}
             </Text>
           )}
           {error && (

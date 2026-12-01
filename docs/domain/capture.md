@@ -28,8 +28,9 @@ collection without signing in, and nothing else.
   bookmark, so it appears neither in the bookmark list nor in the future search.
 - **Approving** (editors and owners) turns the entry into an ordinary bookmark in "Unsorted",
   created by the approver, with the note kept; the page metadata is fetched now
-  ([ADR 0104](../adr/0104-page-metadata-fetch.md)). **Discarding** deletes the entry. Viewers
-  don't see the inbox.
+  ([ADR 0104](../adr/0104-page-metadata-fetch.md)), and, if the collection's AI integration runs
+  automatically, the AI sorts it afterwards ([ai](ai.md)). An unapproved entry is never sent to the
+  model. **Discarding** deletes the entry. Viewers don't see the inbox.
 - The inbox holds dropped links only. Bookmarks saved in the app or (later) with the bookmarklet
   go straight into the list, "Unsorted" if no category is chosen
   ([organization](organization.md)). This differs from the proposal in issue #5.

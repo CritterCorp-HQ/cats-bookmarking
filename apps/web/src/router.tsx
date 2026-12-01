@@ -42,6 +42,7 @@ import { useTranslation } from "react-i18next";
 import { LanguageMenu, LanguageSubMenu } from "./language-menu.tsx";
 import { queryClient } from "./query-client.ts";
 import { AccountPage } from "./routes/account.tsx";
+import { SuggestionsPage } from "./routes/ai.tsx";
 import { LoginPage, SetupPage } from "./routes/auth.tsx";
 import { BookmarksPage } from "./routes/bookmarks.tsx";
 import { DropPage, InboxPage } from "./routes/drop.tsx";
@@ -388,6 +389,11 @@ const inboxRoute = createRoute({
   path: "/inbox",
   component: InboxPage,
 });
+const suggestionsRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: "/suggestions",
+  component: SuggestionsPage,
+});
 const membersRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: "/members",
@@ -431,6 +437,7 @@ export const router = createRouter({
       workspaceRoute.addChildren([
         workspaceOverviewRoute,
         inboxRoute,
+        suggestionsRoute,
         membersRoute,
         workspaceSettingsRoute,
       ]),

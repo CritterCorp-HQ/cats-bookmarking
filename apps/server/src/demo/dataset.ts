@@ -23,6 +23,24 @@ export interface DemoWorkspace {
   name: string;
   /** Oldest first: the last one ends up on top of the list. */
   bookmarks: DemoBookmark[];
+  /** The AI integration and what earlier runs left behind (ADR 0106). */
+  ai?: DemoAi;
+}
+
+/**
+ * The demo has no model, so the state of earlier runs is written directly: descriptions the AI
+ * wrote, open category suggestions and a failed run. Bookmarks are named by their URL.
+ */
+export interface DemoAi {
+  model: string;
+  baseUrl: string;
+  described: { url: string; description: string }[];
+  /** A move to an existing category (path) or a new category (name, optional parent path). */
+  suggestions: (
+    | { url: string; category: string }
+    | { url: string; newName: string; parent?: string }
+  )[];
+  failed: { url: string; error: string }[];
 }
 
 export interface DemoPerson {
@@ -102,6 +120,7 @@ const MAIN_BOOKMARKS: DemoBookmark[] = [
   },
   { url: "https://example.com/blog/post?utm_source=newsletter" },
   { url: "https://example.com/blog/post/" },
+  { url: "https://www.spiegel.de/", title: "DER SPIEGEL" },
   {
     url: "https://www.tagesschau.de/",
     title: "tagesschau.de",
@@ -109,6 +128,34 @@ const MAIN_BOOKMARKS: DemoBookmark[] = [
     by: "partner",
   },
 ];
+
+const MAIN_AI: DemoAi = {
+  baseUrl: "http://localhost:11434/v1",
+  model: "llama3.2",
+  described: [
+    {
+      url: "https://en.wikipedia.org/wiki/Sourdough",
+      description:
+        "Wikipedia-Artikel über Sauerteigbrot: wie wilde Hefen und Milchsäurebakterien den Teig lockern, Geschichte und Varianten.",
+    },
+    {
+      url: "https://www.spiegel.de/",
+      description:
+        "Nachrichtenportal des SPIEGEL mit Politik, Wirtschaft, Kultur und Wissenschaft.",
+    },
+  ],
+  suggestions: [
+    { url: "https://www.tagesschau.de/", newName: "Nachrichten" },
+    { url: "https://www.spiegel.de/", newName: "Nachrichten" },
+    { url: "https://news.ycombinator.com/item?id=1", category: "Programmieren" },
+  ],
+  failed: [
+    {
+      url: "https://example.com/blog/post/",
+      error: "not reachable (connect ECONNREFUSED 127.0.0.1:11434)",
+    },
+  ],
+};
 
 const CLUB_BOOKMARKS: DemoBookmark[] = [
   {
@@ -132,7 +179,7 @@ export function demoDataset({ today }: { today: string }): DemoDataset {
     owner: { name: "Alex", ...DEMO_LOGIN },
     partner: { name: "Sam", email: "sam@example.com", password: DEMO_LOGIN.password },
     invitation: { email: "oma.ilse@example.com", role: "viewer" },
-    main: { name: "Lesezeichen", bookmarks: MAIN_BOOKMARKS },
+    main: { name: "Lesezeichen", bookmarks: MAIN_BOOKMARKS, ai: MAIN_AI },
     second: { name: "Segelverein", bookmarks: CLUB_BOOKMARKS },
   };
 }

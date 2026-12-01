@@ -2,6 +2,7 @@ import { lookup } from "node:dns/promises";
 import { deriveUpdaterToken } from "@cats-bookmarking/updater";
 import { serve } from "@hono/node-server";
 import pino from "pino";
+import { createAiService } from "./ai/service.ts";
 import { createApp } from "./app.ts";
 import { createAuth } from "./auth/auth.ts";
 import { createMetadataService } from "./bookmarks/metadata-service.ts";
@@ -44,6 +45,7 @@ const metadata = createMetadataService({
   resolve: async (hostname) => (await lookup(hostname, { all: true })).map((a) => a.address),
   log,
 });
+const ai = createAiService({ db, fetch: globalThis.fetch, secrets, metadata, log });
 const app = createApp({
   db,
   auth,
@@ -53,12 +55,16 @@ const app = createApp({
   updater,
   secrets,
   metadata,
+  ai,
   fetch: globalThis.fetch,
   proxies: trustedProxies(config.TRUSTED_PROXIES),
   log,
 });
-// Bookmarks saved but not read yet (restart, or saved before the metadata fetch existed).
-metadata.resumePending().catch((error) => log.warn({ error }, "could not resume metadata fetches"));
+// Bookmarks saved but not read yet (restart, or saved before the metadata fetch existed), and
+// AI runs that were waiting (they need the page read again).
+ai.resumePending()
+  .then(() => metadata.resumePending())
+  .catch((error) => log.warn({ error }, "could not resume metadata fetches and AI runs"));
 const server = serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {
   log.info({ port, url: config.APP_URL, version: config.APP_VERSION }, "CATS is listening");
 });
