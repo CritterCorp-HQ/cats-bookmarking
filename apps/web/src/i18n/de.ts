@@ -300,6 +300,7 @@ export const de = {
     deleteReally: "Endgültig löschen",
     cancel: "Abbrechen",
     inbox: "Eingang",
+    import: "Import",
   },
   drop: {
     title: "Link ablegen",
@@ -325,6 +326,30 @@ export const de = {
     replaceConfirm: "Der bisherige Link funktioniert danach sofort nicht mehr.",
     replaceReally: "Ersetzen",
     disable: "Deaktivieren",
+  },
+  import: {
+    title: "Import",
+    intro: "Lesezeichen aus anderen Quellen in diese Sammlung übernehmen.",
+    failed: "Der Import hat nicht geklappt. Bitte versuche es noch einmal.",
+    urls: {
+      title: "Liste von Adressen",
+      intro:
+        "Füge Adressen ein, getrennt durch Zeilenumbrüche, Leerzeichen oder Tabs (höchstens {{max}} auf einmal). Alle landen unsortiert in der Sammlung; die Seiten werden danach im Hintergrund abgerufen.",
+      tooMany: "Das sind zu viele Adressen auf einmal (höchstens {{max}}).",
+      submit_one: "1 Adresse importieren",
+      submit_other: "{{count}} Adressen importieren",
+      submitEmpty: "Importieren",
+      imported_one: "1 Lesezeichen wurde importiert.",
+      imported_other: "{{count}} Lesezeichen wurden importiert.",
+      show: "Lesezeichen anzeigen",
+      repeated_one: "1 Adresse kam mehrfach in der Liste vor und wurde nur einmal importiert.",
+      repeated_other:
+        "{{count}} Adressen kamen mehrfach in der Liste vor und wurden nur einmal importiert.",
+      invalid_one:
+        "1 Eintrag ist keine gültige Adresse (nur http und https) und steht noch im Feld:",
+      invalid_other:
+        "{{count}} Einträge sind keine gültigen Adressen (nur http und https) und stehen noch im Feld:",
+    },
   },
   inbox: {
     title: "Eingang",

@@ -2,6 +2,7 @@
 import { Box, Divider, NavLink, Stack, Text, Title } from "@mantine/core";
 import {
   IconBookmarks,
+  IconFileImport,
   IconInbox,
   IconSettings,
   IconSparkles,
@@ -15,7 +16,7 @@ import { InboxBadge, useInboxCount } from "./drop.tsx";
 import { OrganizationNav } from "./organization-nav.tsx";
 import { useCurrentWorkspace } from "./workspaces.tsx";
 
-type Section = "inbox" | "suggestions" | "members" | "settings";
+type Section = "inbox" | "import" | "suggestions" | "members" | "settings";
 
 export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name: string }) {
   const { t } = useTranslation();
@@ -85,6 +86,13 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
           "/workspaces/$workspaceId/inbox",
           isActive("inbox"),
           <InboxBadge count={inboxCount} />,
+        )}
+      {canEdit &&
+        link(
+          t("workspace.import"),
+          icon(IconFileImport),
+          "/workspaces/$workspaceId/import",
+          isActive("import"),
         )}
       <Divider my="xs" />
       <Box>

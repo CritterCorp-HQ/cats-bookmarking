@@ -8,6 +8,11 @@ export const MAX_DROP_NOTE_LENGTH = 1000;
 /** Unapproved dropped links per collection; more are refused until someone clears the inbox. */
 export const MAX_DROP_INBOX = 500;
 
+/** Most links one bulk import takes (a longer list is refused as a whole). */
+export const MAX_IMPORT_URLS = 1000;
+/** Longest pasted list: room for `MAX_IMPORT_URLS` maximal URLs and their separators. */
+export const MAX_IMPORT_TEXT_LENGTH = MAX_IMPORT_URLS * (MAX_BOOKMARK_URL_LENGTH + 1);
+
 /** Query parameters that only track where a visitor came from, never which page it is. */
 const TRACKING_PARAMS = new Set([
   "fbclid",
@@ -65,4 +70,41 @@ export function fallbackBookmarkTitle(url: URL): string {
 export function optionalText(value: string, max: number): string | null {
   const trimmed = value.trim();
   return trimmed === "" ? null : trimmed.slice(0, max);
+}
+
+/** The result of reading a pasted list of URLs. */
+export interface ParsedUrlList {
+  /** Valid URLs in order of appearance, a page listed twice (by normalized URL) only once. */
+  urls: URL[];
+  /** Entries that are not http(s) URLs, as written. */
+  invalid: string[];
+  /** How many entries repeated an earlier one of the list. */
+  repeated: number;
+}
+
+/**
+ * Reads URLs separated by any whitespace (line breaks, blanks, tabs, …; several in a row count
+ * as one separator).
+ */
+export function parseUrlList(text: string): ParsedUrlList {
+  const urls: URL[] = [];
+  const invalid: string[] = [];
+  const seen = new Set<string>();
+  let repeated = 0;
+  for (const entry of text.split(/\s+/)) {
+    if (entry === "") continue;
+    const url = parseBookmarkUrl(entry);
+    if (!url) {
+      invalid.push(entry);
+      continue;
+    }
+    const key = normalizeBookmarkUrl(url);
+    if (seen.has(key)) {
+      repeated += 1;
+      continue;
+    }
+    seen.add(key);
+    urls.push(url);
+  }
+  return { urls, invalid, repeated };
 }
