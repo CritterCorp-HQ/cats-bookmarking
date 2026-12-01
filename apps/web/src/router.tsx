@@ -44,6 +44,7 @@ import { queryClient } from "./query-client.ts";
 import { AccountPage } from "./routes/account.tsx";
 import { LoginPage, SetupPage } from "./routes/auth.tsx";
 import { BookmarksPage } from "./routes/bookmarks.tsx";
+import { DropPage, InboxPage } from "./routes/drop.tsx";
 import { InvitePage } from "./routes/invite.tsx";
 import { MembersPage } from "./routes/members.tsx";
 import { SystemPage } from "./routes/system.tsx";
@@ -151,6 +152,13 @@ const inviteRoute = createRoute({
   getParentRoute: () => publicRoute,
   path: "/invite/$token",
   component: InvitePage,
+});
+
+// The drop link (ADR 0102): works without a session and shows nothing of the collection.
+const dropRoute = createRoute({
+  getParentRoute: () => publicRoute,
+  path: "/drop/$token",
+  component: DropPage,
 });
 
 // --- Authenticated app --------------------------------------------------------
@@ -375,6 +383,11 @@ const workspaceSettingsRoute = createRoute({
   path: "/settings",
   component: WorkspaceSettingsPage,
 });
+const inboxRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: "/inbox",
+  component: InboxPage,
+});
 const membersRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: "/members",
@@ -411,11 +424,16 @@ const usersRoute = createRoute({
 
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
-    publicRoute.addChildren([setupRoute, loginRoute, inviteRoute]),
+    publicRoute.addChildren([setupRoute, loginRoute, inviteRoute, dropRoute]),
     appRoute.addChildren([
       indexRoute,
       workspacesRoute,
-      workspaceRoute.addChildren([workspaceOverviewRoute, membersRoute, workspaceSettingsRoute]),
+      workspaceRoute.addChildren([
+        workspaceOverviewRoute,
+        inboxRoute,
+        membersRoute,
+        workspaceSettingsRoute,
+      ]),
       accountSettingsRoute,
       systemRoute,
       usersRoute,

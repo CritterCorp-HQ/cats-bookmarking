@@ -12,6 +12,7 @@ import type { MetadataService } from "./bookmarks/metadata-service.ts";
 import { bookmarkRoutes } from "./bookmarks/routes.ts";
 import type { Database } from "./db/client.ts";
 import { users, workspaceMembers, workspaces } from "./db/schema.ts";
+import { dropManagementRoutes, dropRoutes } from "./drop/routes.ts";
 import { clientIpMiddleware, type TrustedProxies, trustedProxies } from "./lib/client-ip.ts";
 import type { Today } from "./lib/clock.ts";
 import { type CsrfLog, csrfMiddleware } from "./lib/csrf.ts";
@@ -188,11 +189,14 @@ export function createApi({
       // The user's own sessions (ADR 0024).
       .route("/account/sessions", sessionRoutes({ db, requireSession }))
       .route("/admin", admin)
+      // Public, write-only (ADR 0102): the one route group without a session besides sign-in.
+      .route("/drop", dropRoutes({ db }))
       .route("/workspaces", workspaceRoutes({ db, appUrl, mw }))
       // Domain routes: one `.route("/workspaces", …Routes({ db, mw }))` per area, see
       // workspaces/routes.ts for the access checks.
       .route("/workspaces", bookmarkRoutes({ db, metadata, mw }))
       .route("/workspaces", organizationRoutes({ db, mw }))
+      .route("/workspaces", dropManagementRoutes({ db, appUrl, metadata, mw }))
   );
 }
 
