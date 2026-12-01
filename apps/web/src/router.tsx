@@ -46,6 +46,7 @@ import { SuggestionsPage } from "./routes/ai.tsx";
 import { LoginPage, SetupPage } from "./routes/auth.tsx";
 import { BookmarksPage } from "./routes/bookmarks.tsx";
 import { DropPage, InboxPage } from "./routes/drop.tsx";
+import { ImportPage } from "./routes/import.tsx";
 import { InvitePage } from "./routes/invite.tsx";
 import { MembersPage } from "./routes/members.tsx";
 import { SystemPage } from "./routes/system.tsx";
@@ -389,6 +390,11 @@ const inboxRoute = createRoute({
   path: "/inbox",
   component: InboxPage,
 });
+const importRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: "/import",
+  component: ImportPage,
+});
 const suggestionsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: "/suggestions",
@@ -437,6 +443,7 @@ export const router = createRouter({
       workspaceRoute.addChildren([
         workspaceOverviewRoute,
         inboxRoute,
+        importRoute,
         suggestionsRoute,
         membersRoute,
         workspaceSettingsRoute,

@@ -15,6 +15,7 @@ import { bookmarkRoutes } from "./bookmarks/routes.ts";
 import type { Database } from "./db/client.ts";
 import { users, workspaceMembers, workspaces } from "./db/schema.ts";
 import { dropManagementRoutes, dropRoutes } from "./drop/routes.ts";
+import { importRoutes } from "./import/routes.ts";
 import { clientIpMiddleware, type TrustedProxies, trustedProxies } from "./lib/client-ip.ts";
 import type { Today } from "./lib/clock.ts";
 import { type CsrfLog, csrfMiddleware } from "./lib/csrf.ts";
@@ -203,6 +204,7 @@ export function createApi({
       .route("/workspaces", bookmarkRoutes({ db, metadata, ai, mw }))
       .route("/workspaces", organizationRoutes({ db, mw }))
       .route("/workspaces", dropManagementRoutes({ db, appUrl, metadata, ai, mw }))
+      .route("/workspaces", importRoutes({ db, metadata, ai, mw }))
       .route("/workspaces", aiRoutes({ db, ai, secrets, mw }))
   );
 }

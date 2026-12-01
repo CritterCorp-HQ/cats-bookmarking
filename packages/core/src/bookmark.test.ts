@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { fallbackBookmarkTitle, normalizeBookmarkUrl, parseBookmarkUrl } from "./bookmark.ts";
+import {
+  fallbackBookmarkTitle,
+  normalizeBookmarkUrl,
+  parseBookmarkUrl,
+  parseUrlList,
+} from "./bookmark.ts";
 
 const parsed = (input: string) => {
   const url = parseBookmarkUrl(input);
@@ -47,5 +52,35 @@ describe("fallbackBookmarkTitle", () => {
   it("shows the address without scheme, www and trailing slash", () => {
     expect(fallbackBookmarkTitle(parsed("https://www.example.com/"))).toBe("example.com");
     expect(fallbackBookmarkTitle(parsed("https://e.com/a/b?x=1"))).toBe("e.com/a/b?x=1");
+  });
+});
+
+describe("parseUrlList", () => {
+  it("splits on line breaks, blanks, tabs and runs of them", () => {
+    const { urls, invalid, repeated } = parseUrlList(
+      "https://a.example/1\r\nhttps://a.example/2 https://a.example/3\t\thttps://a.example/4\n\n  \u00a0b.example\n",
+    );
+    expect(urls.map((u) => u.href)).toEqual([
+      "https://a.example/1",
+      "https://a.example/2",
+      "https://a.example/3",
+      "https://a.example/4",
+      "https://b.example/",
+    ]);
+    expect(invalid).toEqual([]);
+    expect(repeated).toBe(0);
+  });
+
+  it("reports invalid entries and collapses repeats of the same page", () => {
+    const { urls, invalid, repeated } = parseUrlList(
+      "https://a.example/x ftp://a.example javascript:alert(1) https://A.example/x/#top",
+    );
+    expect(urls.map((u) => u.href)).toEqual(["https://a.example/x"]);
+    expect(invalid).toEqual(["ftp://a.example", "javascript:alert(1)"]);
+    expect(repeated).toBe(1);
+  });
+
+  it("is empty for blank input", () => {
+    expect(parseUrlList(" \n\t ")).toEqual({ urls: [], invalid: [], repeated: 0 });
   });
 });

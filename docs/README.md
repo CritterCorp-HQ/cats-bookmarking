@@ -9,6 +9,7 @@
 | [domain/bookmarks.md](domain/bookmarks.md)           | Bookmarks: fields, rules, API, screen                                        |
 | [domain/organization.md](domain/organization.md)     | Categories and tags: rules, filtering, bulk actions, API                     |
 | [domain/capture.md](domain/capture.md)               | Capture: the drop link and the inbox                                         |
+| [domain/import.md](domain/import.md)                 | Import: bulk import of a URL list                                            |
 | [domain/ai.md](domain/ai.md)                         | AI integration: settings, runs, what it changes, suggestions, API            |
 | [operations/deployment.md](operations/deployment.md) | Running CATS with Docker                                                     |
 | [operations/releasing.md](operations/releasing.md)   | Cutting releases, release notes, update channels                             |

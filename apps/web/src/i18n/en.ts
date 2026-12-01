@@ -297,6 +297,7 @@ export const en: Translation = {
     deleteReally: "Delete permanently",
     cancel: "Cancel",
     inbox: "Inbox",
+    import: "Import",
   },
   drop: {
     title: "Drop a link",
@@ -320,6 +321,30 @@ export const en: Translation = {
     replaceConfirm: "The current link stops working at once.",
     replaceReally: "Replace",
     disable: "Disable",
+  },
+  import: {
+    title: "Import",
+    intro: "Bring bookmarks from other sources into this collection.",
+    failed: "The import failed. Please try again.",
+    urls: {
+      title: "List of addresses",
+      intro:
+        "Paste addresses separated by line breaks, blanks or tabs (at most {{max}} at once). All of them land in Unsorted; their pages are read in the background afterwards.",
+      tooMany: "That is too many addresses at once (at most {{max}}).",
+      submit_one: "Import 1 address",
+      submit_other: "Import {{count}} addresses",
+      submitEmpty: "Import",
+      imported_one: "1 bookmark was imported.",
+      imported_other: "{{count}} bookmarks were imported.",
+      show: "Show bookmarks",
+      repeated_one: "1 address appeared more than once in the list and was imported only once.",
+      repeated_other:
+        "{{count}} addresses appeared more than once in the list and were imported only once.",
+      invalid_one:
+        "1 entry is not a valid address (http and https only) and is still in the field:",
+      invalid_other:
+        "{{count}} entries are not valid addresses (http and https only) and are still in the field:",
+    },
   },
   inbox: {
     title: "Inbox",
