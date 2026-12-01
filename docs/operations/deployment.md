@@ -18,6 +18,12 @@ Built by GitHub Actions ([`ci.yml`](../../.github/workflows/ci.yml)) for `linux/
 | `sha-<commit>` | a specific commit on `main`                              |
 
 Releases are cut by hand ([releasing.md](releasing.md), [ADR 0018](../adr/0018-release-channels.md)).
+
+> **Before the first release** only `edge` and `sha-<commit>` exist: `latest`, `beta` and the
+> version tags are pushed by the release workflow. Until then, `compose.yaml`'s default image
+> can't be pulled. Cut the first release, or set
+> `CATS_BOOKMARKING_IMAGE=ghcr.io/frdnspnzr/cats-bookmarking:edge` in `.env`.
+
 The UI and `/api/health` show the running version (`v1.2.3` or `main@<commit>`).
 
 Every image is **signed** by CI ([signed images](#signed-images)); the updater only installs
