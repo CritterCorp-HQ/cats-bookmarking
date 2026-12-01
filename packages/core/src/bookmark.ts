@@ -3,6 +3,10 @@ export const MAX_BOOKMARK_URL_LENGTH = 2048;
 export const MAX_BOOKMARK_TITLE_LENGTH = 300;
 export const MAX_BOOKMARK_DESCRIPTION_LENGTH = 2000;
 export const MAX_BOOKMARK_NOTE_LENGTH = 10000;
+/** A note on a link dropped without signing in (ADR 0102) is shorter than one written in the app. */
+export const MAX_DROP_NOTE_LENGTH = 1000;
+/** Unapproved dropped links per collection; more are refused until someone clears the inbox. */
+export const MAX_DROP_INBOX = 500;
 
 /** Query parameters that only track where a visitor came from, never which page it is. */
 const TRACKING_PARAMS = new Set([

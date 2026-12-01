@@ -1,19 +1,21 @@
 /** The navigation of a workspace (sidebar, a drawer on phones): the app's screens, then management. */
 import { Box, Divider, NavLink, Stack, Text, Title } from "@mantine/core";
-import { IconBookmarks, IconSettings, IconUsers } from "@tabler/icons-react";
+import { IconBookmarks, IconInbox, IconSettings, IconUsers } from "@tabler/icons-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { InboxBadge, useInboxCount } from "./drop.tsx";
 import { OrganizationNav } from "./organization-nav.tsx";
 import { useCurrentWorkspace } from "./workspaces.tsx";
 
-type Section = "members" | "settings";
+type Section = "inbox" | "members" | "settings";
 
 export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name: string }) {
   const { t } = useTranslation();
   // Subscribes to navigation; reading `router.state` directly wouldn't re-render the links.
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const canEdit = useCurrentWorkspace()?.role !== "viewer";
+  const inboxCount = useInboxCount(workspaceId, canEdit).data;
   const base = `/workspaces/${workspaceId}`;
   const overviewActive = pathname === base || pathname === `${base}/`;
   const isActive = (path: string) => pathname === `${base}/${path}`;
@@ -23,6 +25,7 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
     icon: ReactNode,
     to: "/workspaces/$workspaceId" | `/workspaces/$workspaceId/${Section}`,
     active: boolean,
+    right?: ReactNode,
   ) => (
     <NavLink
       renderRoot={(props) => (
@@ -30,6 +33,7 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
       )}
       label={label}
       leftSection={icon}
+      rightSection={right}
       active={active}
       style={{ borderRadius: "var(--mantine-radius-sm)" }}
     />
@@ -48,6 +52,14 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
         overviewActive,
       )}
       {overviewActive && <OrganizationNav workspaceId={workspaceId} canEdit={canEdit} />}
+      {canEdit &&
+        link(
+          t("workspace.inbox"),
+          icon(IconInbox),
+          "/workspaces/$workspaceId/inbox",
+          isActive("inbox"),
+          <InboxBadge count={inboxCount} />,
+        )}
       <Divider my="xs" />
       <Box>
         <Text size="xs" fw={600} c="dimmed" tt="uppercase" px="sm" mb={2}>

@@ -290,3 +290,36 @@ export const bookmarkTags = pgTable(
   },
   (t) => [primaryKey({ columns: [t.bookmarkId, t.tagId] }), index().on(t.tagId)],
 );
+
+/**
+ * The collection's drop link (ADR 0102): at most one per workspace, only the hash of its token is
+ * stored. Replacing the link overwrites the hash, disabling it deletes the row.
+ * `lastSubmissionAt` is the per-token rate limit, claimed with one conditional UPDATE.
+ */
+export const dropLinks = pgTable("drop_links", {
+  workspaceId: uuid()
+    .primaryKey()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  tokenHash: text().notNull().unique(),
+  createdBy: text().references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  lastSubmissionAt: timestamp({ withTimezone: true }),
+});
+
+/**
+ * A link dropped without a session, as submitted and not yet approved (docs/domain/capture.md).
+ * Nothing is fetched for it; approving turns it into a bookmark, discarding deletes it.
+ */
+export const dropSubmissions = pgTable(
+  "drop_submissions",
+  {
+    id: id(),
+    workspaceId: uuid()
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    url: text().notNull(),
+    note: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.workspaceId, t.createdAt)],
+);

@@ -29,6 +29,13 @@ through metadata fetching, filling the database).
   over the limit is rejected with `429`. If someone abuses the link, the owner replaces the token.
 - Input is validated strictly (http/https URLs only, length limits for URL and note).
 
+- **Details** (decided in the implementation, see [capture](../domain/capture.md)): the rate limit
+  is one conditional `UPDATE` of the link's `last_submission_at`, so parallel requests can't both
+  pass; at most 500 unapproved entries per collection (then `429`, indistinguishable from the rate
+  limit); the inbox holds dropped links only, bookmarks saved in the app stay in "Unsorted"
+  (deviation from Raindrop.io, which has one "Unsorted" for both); the drop page stores nothing on
+  the device.
+
 ## Consequences
 
 - R3 works without weakening authentication: the link can add, never read.

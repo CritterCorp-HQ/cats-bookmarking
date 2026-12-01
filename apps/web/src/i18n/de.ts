@@ -299,6 +299,40 @@ export const de = {
     deleteConfirm: "Die Sammlung „{{name}}“ wird mit allen Lesezeichen endgültig gelöscht.",
     deleteReally: "Endgültig löschen",
     cancel: "Abbrechen",
+    inbox: "Eingang",
+  },
+  drop: {
+    title: "Link ablegen",
+    intro:
+      "Hier kannst du einen Link ablegen, ohne dich anzumelden. Ein Mitglied der Sammlung prüft ihn danach.",
+    url: "Adresse",
+    note: "Notiz (optional)",
+    send: "Ablegen",
+    sent: "Danke, der Link wurde abgelegt.",
+    invalid: "Das ist keine gültige Adresse (nur http und https).",
+    tooFast: "Bitte warte eine Minute, bevor du den nächsten Link ablegst.",
+    failed: "Das hat nicht geklappt. Bitte versuche es später noch einmal.",
+    deadTitle: "Link ungültig",
+    deadBody: "Dieser Link existiert nicht (mehr). Bitte lass dir einen neuen schicken.",
+    settingsTitle: "Ablage-Link",
+    settingsIntro:
+      "Mit dem Ablage-Link kann jeder, der ihn kennt, Links in den Eingang dieser Sammlung legen, ohne sich anzumelden – aber nichts lesen. Höchstens ein Link pro Minute; nichts wird abgerufen, bevor ein Bearbeiter es freigibt.",
+    create: "Ablage-Link erstellen",
+    linkReady: "Ablage-Link – er wird nur jetzt angezeigt:",
+    active:
+      "Ein Ablage-Link ist aktiv (erstellt {{date}}). Seine Adresse wird nicht mehr angezeigt.",
+    replace: "Durch neuen Link ersetzen",
+    replaceConfirm: "Der bisherige Link funktioniert danach sofort nicht mehr.",
+    replaceReally: "Ersetzen",
+    disable: "Deaktivieren",
+  },
+  inbox: {
+    title: "Eingang",
+    intro:
+      "Links, die ohne Anmeldung abgelegt wurden. Sie sind noch nicht gespeichert und wurden nicht abgerufen; Adressen können unerwünscht sein, also prüfe sie, bevor du sie freigibst.",
+    empty: "Nichts zu prüfen.",
+    approve: "Als Lesezeichen speichern",
+    discard: "Verwerfen",
   },
   bookmarks: {
     urlLabel: "Adresse des Lesezeichens",
