@@ -360,6 +360,11 @@ export const de = {
     discard: "Verwerfen",
   },
   bookmarks: {
+    searchLabel: "Lesezeichen durchsuchen",
+    searchPlaceholder: "Suchen … oder #tag, site:domain  ( / )",
+    searchClear: "Suche leeren",
+    searchFailed: "Die Suche ist fehlgeschlagen.",
+    searchNoResults: "Nichts gefunden für „{{query}}“.",
     urlLabel: "Adresse des Lesezeichens",
     urlPlaceholder: "Link einfügen und speichern …",
     add: "Speichern",

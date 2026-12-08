@@ -355,6 +355,11 @@ export const en: Translation = {
     discard: "Discard",
   },
   bookmarks: {
+    searchLabel: "Search bookmarks",
+    searchPlaceholder: "Search … or #tag, site:domain  ( / )",
+    searchClear: "Clear search",
+    searchFailed: "The search failed.",
+    searchNoResults: "Nothing found for \u201c{{query}}\u201d.",
     urlLabel: "Bookmark address",
     urlPlaceholder: "Paste a link and save …",
     add: "Save",

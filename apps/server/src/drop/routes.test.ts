@@ -206,6 +206,20 @@ describe("dropping a link without a session", () => {
     expect(await json(await owner.get(`/workspaces/${w.home}/bookmarks`))).toEqual([]);
   });
 
+  it("keeps dropped links out of the search until a member approves them", async () => {
+    const { owner, anonymous } = await setup();
+    const token = await createLink(owner, w.home);
+    await anonymous.post(`/drop/${token}`, { url: "https://dropped.example/page", note: "zebra" });
+    const search = async (q: string) =>
+      await json<unknown[]>(await owner.get(`/workspaces/${w.home}/bookmarks?q=${q}`));
+    for (const q of ["dropped", "zebra", "site:dropped.example"])
+      expect(await search(q)).toEqual([]);
+    const inboxPath = `/workspaces/${w.home}/inbox`;
+    const [entry] = await json<{ id: string }[]>(await owner.get(inboxPath));
+    await owner.post(`${inboxPath}/${entry?.id}/approve`);
+    expect(await search("zebra")).toHaveLength(1);
+  });
+
   it("goes with the collection", async () => {
     const { owner, anonymous } = await setup();
     const token = await createLink(owner, w.home);

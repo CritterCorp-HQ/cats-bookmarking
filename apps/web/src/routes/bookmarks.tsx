@@ -29,17 +29,19 @@ import {
   Title,
   Tooltip,
 } from "@mantine/core";
+import { useDebouncedValue, useHotkeys } from "@mantine/hooks";
 import {
   IconAlertTriangle,
   IconFolder,
   IconPencil,
   IconPlus,
   IconRefresh,
+  IconSearch,
   IconSparkles,
   IconX,
 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api.ts";
 import { useFormat } from "../i18n/format.ts";
@@ -50,6 +52,7 @@ import {
   categoryOptions,
   invalidateOrganization,
   useBookmarkFilter,
+  useBookmarkSearch,
   useBookmarks,
   useCategories,
   useTags,
@@ -78,6 +81,7 @@ export function BookmarksPage() {
   const { filter, set: setFilter } = useBookmarkFilter();
 
   const bookmarks = useBookmarks();
+  const searchResults = useBookmarkSearch(filter.q);
   const categories = useCategories();
   const tags = useTags();
   const categoryNames = new Map((categories.data ?? []).map((c) => [c.id, c.name]));
@@ -86,6 +90,23 @@ export function BookmarksPage() {
     filter.category === INBOX || (filter.category && categoryNames.has(filter.category))
       ? filter.category
       : undefined;
+
+  // What is typed is applied to the address (and so to the request) after a short pause.
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [typed, setTyped] = useState(filter.q ?? "");
+  const [pause] = useDebouncedValue(typed, 250);
+  // Only a pause in typing is a reason to navigate.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: see above
+  useEffect(() => {
+    const q = pause.trim() || undefined;
+    if (q !== filter.q)
+      setFilter({ category: filter.category, tags: filter.tags, q }, { replace: true });
+  }, [pause]);
+  // A query set from outside (a link, the back button) shows up in the field.
+  useEffect(() => {
+    setTyped((current) => (current.trim() === (filter.q ?? "") ? current : (filter.q ?? "")));
+  }, [filter.q]);
+  useHotkeys([["/", () => searchInput.current?.focus()]]);
 
   const add = useMutation({
     mutationFn: async (value: string) => {
@@ -112,7 +133,8 @@ export function BookmarksPage() {
   };
 
   if (!workspace) return null;
-  const all = bookmarks.data ?? [];
+  const searching = !!filter.q;
+  const all = searching ? (searchResults.data ?? []) : (bookmarks.data ?? []);
   const list = filterBookmarks(all, categories.data ?? [], {
     category: filterCategory,
     tags: filter.tags,
@@ -171,6 +193,43 @@ export function BookmarksPage() {
         </form>
       )}
 
+      <TextInput
+        ref={searchInput}
+        type="search"
+        aria-label={t("bookmarks.searchLabel")}
+        placeholder={t("bookmarks.searchPlaceholder")}
+        leftSection={<IconSearch size={16} />}
+        rightSection={
+          typed ? (
+            <ActionIcon
+              size="sm"
+              variant="subtle"
+              color="gray"
+              aria-label={t("bookmarks.searchClear")}
+              onClick={() => {
+                setTyped("");
+                searchInput.current?.focus();
+              }}
+            >
+              <IconX size={14} />
+            </ActionIcon>
+          ) : undefined
+        }
+        autoComplete="off"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        maxLength={200}
+        value={typed}
+        onChange={(e) => setTyped(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            setTyped("");
+            e.currentTarget.blur();
+          }
+        }}
+      />
+
       {filtered && (
         <Group gap="xs">
           {categoryLabel && (
@@ -183,7 +242,7 @@ export function BookmarksPage() {
                   size="xs"
                   variant="transparent"
                   aria-label={t("organization.removeFilter", { name: categoryLabel })}
-                  onClick={() => setFilter({ category: undefined, tags: filter.tags })}
+                  onClick={() => setFilter({ category: undefined, tags: filter.tags, q: filter.q })}
                 >
                   <IconX size={12} />
                 </ActionIcon>
@@ -208,6 +267,7 @@ export function BookmarksPage() {
                     setFilter({
                       category: filterCategory,
                       tags: filter.tags.filter((name) => tagKey(name) !== tagKey(tag)),
+                      q: filter.q,
                     })
                   }
                 >
@@ -222,7 +282,7 @@ export function BookmarksPage() {
           <Button
             size="compact-sm"
             variant="subtle"
-            onClick={() => setFilter({ category: undefined, tags: [] })}
+            onClick={() => setFilter({ category: undefined, tags: [], q: filter.q })}
           >
             {t("organization.clearFilter")}
           </Button>
@@ -246,10 +306,16 @@ export function BookmarksPage() {
       )}
 
       {bookmarks.isError && <Alert color="red">{t("bookmarks.loadFailed")}</Alert>}
-      {bookmarks.isSuccess && all.length === 0 && (
+      {searchResults.isError && searching && (
+        <Alert color="red">{t("bookmarks.searchFailed")}</Alert>
+      )}
+      {bookmarks.isSuccess && !searching && all.length === 0 && (
         <Text c="dimmed">{canEdit ? t("bookmarks.empty") : t("bookmarks.emptyViewer")}</Text>
       )}
-      {bookmarks.isSuccess && all.length > 0 && list.length === 0 && (
+      {searching && searchResults.isSuccess && all.length === 0 && (
+        <Text c="dimmed">{t("bookmarks.searchNoResults", { query: filter.q })}</Text>
+      )}
+      {all.length > 0 && list.length === 0 && (
         <Text c="dimmed">{t("organization.nothingMatches")}</Text>
       )}
       <Stack gap="xs">
@@ -267,7 +333,7 @@ export function BookmarksPage() {
             onTag={(tag) =>
               filter.tags.some((name) => tagKey(name) === tagKey(tag))
                 ? undefined
-                : setFilter({ category: filterCategory, tags: [...filter.tags, tag] })
+                : setFilter({ category: filterCategory, tags: [...filter.tags, tag], q: filter.q })
             }
             onEdit={canEdit ? () => setEditing(bookmark) : undefined}
           />

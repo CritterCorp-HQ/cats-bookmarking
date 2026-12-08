@@ -46,3 +46,4 @@ Status is one of _Proposed_, _Accepted_, _Superseded by NNNN_.
 | [0105](0105-categories-and-tags.md)                       | Categories and tags: nesting, order, deleting, merging             | Accepted |
 | [0106](0106-optional-ai-integration.md)                   | Optional AI integration per collection, OpenAI-compatible API      | Accepted |
 | [0107](0107-primary-color-yellow.md)                      | Yellow is the primary color of CATS; colors fixed across the suite | Accepted |
+| [0108](0108-search-with-postgresql-full-text.md)          | Search: PostgreSQL full-text (German + English), no extra engine   | Accepted |

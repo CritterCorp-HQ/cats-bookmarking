@@ -1,6 +1,6 @@
 /** Queries and helpers for categories and tags (docs/domain/organization.md). */
 import { buildCategoryTree, type CategoryNode, INBOX } from "@cats-bookmarking/core";
-import { type QueryClient, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, type QueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { InferResponseType } from "hono/client";
 import { useTranslation } from "react-i18next";
@@ -41,12 +41,39 @@ export function useBookmarks() {
   return useQuery({
     queryKey: bookmarksKey(workspaceId),
     queryFn: async () => {
-      const res = await api.workspaces[":workspaceId"].bookmarks.$get({ param: { workspaceId } });
+      const res = await api.workspaces[":workspaceId"].bookmarks.$get({
+        param: { workspaceId },
+        query: {},
+      });
       if (!res.ok) throw new Error(t("bookmarks.loadFailed"));
       return res.json();
     },
     // Page metadata and AI runs finish shortly after saving (ADR 0104, 0106): look again until
     // nothing is pending.
+    refetchInterval: (query) =>
+      query.state.data?.some((b) => b.metadataStatus === "pending" || b.aiStatus === "pending")
+        ? 2000
+        : false,
+  });
+}
+
+/** The bookmarks matching a search query, best match first (`GET …/bookmarks?q=`). */
+export function useBookmarkSearch(q: string | undefined) {
+  const workspaceId = useWorkspaceId();
+  const { t } = useTranslation();
+  return useQuery({
+    // Below the bookmarks key: whatever invalidates the list invalidates the results.
+    queryKey: [...bookmarksKey(workspaceId), "search", q],
+    enabled: !!q,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const res = await api.workspaces[":workspaceId"].bookmarks.$get({
+        param: { workspaceId },
+        query: { q },
+      });
+      if (!res.ok) throw new Error(t("bookmarks.loadFailed"));
+      return res.json();
+    },
     refetchInterval: (query) =>
       query.state.data?.some((b) => b.metadataStatus === "pending" || b.aiStatus === "pending")
         ? 2000
@@ -114,23 +141,31 @@ export function categoryOptions(
 export interface ActiveFilter {
   category: string | undefined;
   tags: string[];
+  /** The search query. */
+  q?: string | undefined;
 }
 
 /** What the bookmark list is filtered by; lives in the URL so it can be linked and reloaded. */
 export function useBookmarkFilter() {
-  const search = useSearch({ strict: false }) as { category?: string; tag?: string[] };
+  const search = useSearch({ strict: false }) as { category?: string; tag?: string[]; q?: string };
   const navigate = useNavigate();
   const workspaceId = useWorkspaceId();
-  const filter: ActiveFilter = { category: search.category, tags: search.tag ?? [] };
-  const set = (next: ActiveFilter) =>
-    navigate({
+  const filter: ActiveFilter = { category: search.category, tags: search.tag ?? [], q: search.q };
+  // Changes to the filter keep the query (`q` is only touched when given) and, for typing in the
+  // search field, replace the history entry instead of adding one per pause.
+  const set = (next: ActiveFilter, options?: { replace?: boolean }) => {
+    const q = "q" in next ? next.q : search.q;
+    return navigate({
       to: "/workspaces/$workspaceId",
       params: { workspaceId },
+      ...(options?.replace && { replace: true }),
       search: {
         ...(next.category && { category: next.category }),
         ...(next.tags.length > 0 && { tag: next.tags }),
+        ...(q && { q }),
       },
     });
+  };
   return { filter, set };
 }
 
