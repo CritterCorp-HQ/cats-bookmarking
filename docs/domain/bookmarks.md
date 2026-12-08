@@ -54,24 +54,24 @@ fills title, description, icon and preview image ([ADR 0104](../adr/0104-page-me
 
 Under `/api/workspaces/:workspaceId/bookmarks` (`apps/server/src/bookmarks/routes.ts`):
 
-| Request                     | Role   | Does                                                                      |
-| --------------------------- | ------ | ------------------------------------------------------------------------- |
-| `GET /`                     | viewer | All bookmarks, newest first, each with `createdByName` and `duplicate`.   |
-| `POST /`                    | editor | `{ url, title?, description?, note?, categoryId?, tags? }` → 201.         |
-| `PATCH /:bookmarkId`        | editor | Any of the above plus `categoryId`, `tags`. A blank `title` is ignored.   |
-| `POST /:bookmarkId/refresh` | editor | Reads the page again → 202 with the bookmark (`metadataStatus: pending`). |
+| Request                     | Role   | Does                                                                                                             |
+| --------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------- |
+| `GET /`                     | viewer | All bookmarks, newest first, each with `createdByName` and `duplicate`. `?q=` searches, see [search](search.md). |
+| `POST /`                    | editor | `{ url, title?, description?, note?, categoryId?, tags? }` → 201.                                                |
+| `PATCH /:bookmarkId`        | editor | Any of the above plus `categoryId`, `tags`. A blank `title` is ignored.                                          |
+| `POST /:bookmarkId/refresh` | editor | Reads the page again → 202 with the bookmark (`metadataStatus: pending`).                                        |
 
 AI runs on bookmarks (`POST /ai/run`) are in [ai](ai.md#api).
 | `DELETE /:bookmarkId` | editor | 204. |
 
 A bookmark id of another collection is a 404, like one that doesn't exist. Bulk move, tag and
-delete are in [organization](organization.md#api). The list is not paginated yet; it will be
-when search arrives.
+delete are in [organization](organization.md#api). The list is not paginated; a search returns all
+matches.
 
 ## Screen
 
 The collection's start page is the bookmark list (`apps/web/src/routes/bookmarks.tsx`): an add
-field on top, below it a compact list (title, host, date, author, description, note; one column
+field and a [search field](search.md) on top, below it a compact list (title, host, date, author, description, note; one column
 that works at phone width). The pencil opens a dialog to edit all fields or delete the bookmark.
 Each row shows the page's icon next to the title and its preview image at the right; both are
 hidden when they don't load. The edit dialog has "Seite neu einlesen" and, when the collection's AI

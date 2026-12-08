@@ -43,6 +43,13 @@
       "when": 1796113826585,
       "tag": "0005_ai_integration",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796743295132,
+      "tag": "0006_search",
+      "breakpoints": true
     }
   ]
 }

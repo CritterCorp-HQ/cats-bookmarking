@@ -371,9 +371,13 @@ const workspaceRoute = createRoute({
 const workspaceOverviewRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: "/",
-  // The bookmark list's filter: a category (id or "none" for the inbox) and tags, all required.
-  validateSearch: (search: Record<string, unknown>): { category?: string; tag?: string[] } => ({
+  // The bookmark list's filter: a category (id or "none" for the inbox) and tags, all required,
+  // and the search query `q` (docs/domain/search.md).
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { category?: string; tag?: string[]; q?: string } => ({
     ...(typeof search.category === "string" && { category: search.category }),
+    ...(typeof search.q === "string" && search.q.trim() && { q: search.q.slice(0, 200) }),
     ...(Array.isArray(search.tag) && {
       tag: search.tag.filter((tag): tag is string => typeof tag === "string").slice(0, 20),
     }),

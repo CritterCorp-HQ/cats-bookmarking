@@ -11,6 +11,7 @@
 | [domain/capture.md](domain/capture.md)               | Capture: the drop link and the inbox                                         |
 | [domain/import.md](domain/import.md)                 | Import: bulk import of a URL list                                            |
 | [domain/ai.md](domain/ai.md)                         | AI integration: settings, runs, what it changes, suggestions, API            |
+| [domain/search.md](domain/search.md)                 | Search: query syntax, matching, ranking, API, keyboard                       |
 | [operations/deployment.md](operations/deployment.md) | Running CATS with Docker                                                     |
 | [operations/releasing.md](operations/releasing.md)   | Cutting releases, release notes, update channels                             |
 | [development.md](development.md)                     | Local setup, commands, conventions                                           |

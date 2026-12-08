@@ -7,25 +7,30 @@
 
 import {
   fallbackBookmarkTitle,
+  isEmptySearch,
   MAX_BOOKMARK_DESCRIPTION_LENGTH,
   MAX_BOOKMARK_NOTE_LENGTH,
   MAX_BOOKMARK_TITLE_LENGTH,
   MAX_BOOKMARK_URL_LENGTH,
   MAX_BULK_BOOKMARKS,
+  MAX_SEARCH_LENGTH,
   MAX_TAG_NAME_LENGTH,
   MAX_TAGS_PER_BOOKMARK,
   normalizeBookmarkUrl,
   optionalText,
+  type ParsedSearch,
   parseBookmarkUrl,
+  parseSearch,
+  searchWords,
 } from "@cats-bookmarking/core";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AiService } from "../ai/service.ts";
 import type { authMiddleware, SessionEnv } from "../auth/middleware.ts";
 import type { Database } from "../db/client.ts";
-import { aiSuggestions, bookmarks, categories, users } from "../db/schema.ts";
-import { jsonBody } from "../lib/validate.ts";
+import { aiSuggestions, bookmarks, bookmarkTags, categories, tags, users } from "../db/schema.ts";
+import { jsonBody, queryParams } from "../lib/validate.ts";
 import { changeTags, removeUnusedTags, tagNamesOf } from "../organization/tags.ts";
 import type { MetadataService } from "./metadata-service.ts";
 
@@ -72,6 +77,7 @@ const bulkChange = z.object({
   addTags: tagNames.optional(),
   removeTags: tagNames.optional(),
 });
+const listQuery = z.object({ q: z.string().max(MAX_SEARCH_LENGTH).optional() });
 const bulkDelete = z.object({ ids: bookmarkIds });
 // `title` can't be cleared: an empty one falls back to the address, as when saving.
 const updateBookmark = z.object({
@@ -89,6 +95,50 @@ const updateBookmark = z.object({
   categoryId: z.uuid().nullable().optional(),
   tags: tagNames.optional(),
 });
+
+const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
+
+/** The workspace's bookmarks that have a tag matching `test` (a condition on `tags.name`). */
+const hasTag = (test: (name: SQL) => SQL) =>
+  sql`exists (select 1 from ${bookmarkTags} join ${tags} on ${tags.id} = ${bookmarkTags.tagId}
+    where ${bookmarkTags.bookmarkId} = ${bookmarks.id} and ${test(sql`lower(${tags.name})`)})`;
+
+/**
+ * What a search asks for (docs/domain/search.md): every term must be found in title, description
+ * or note (German and English stemming, the last letters may be missing), in the URL (anywhere) or
+ * at the start of a tag; every `#tag` must be on the bookmark, every `site:` must be its host or
+ * a parent domain of it.
+ */
+function searchConditions(search: ParsedSearch): { conditions: SQL[]; rank: SQL | undefined } {
+  const conditions: SQL[] = [];
+  const words: string[] = [];
+  for (const term of search.terms) {
+    const termWords = searchWords(term).map((word) => `${word}:*`);
+    const query = termWords.join(" & ");
+    words.push(...termWords);
+    const matches = [
+      sql`${bookmarks.url} ilike ${`%${escapeLike(term)}%`}`,
+      hasTag((name) => sql`${name} like ${`${escapeLike(term)}%`}`),
+    ];
+    if (query) {
+      matches.push(
+        sql`${bookmarks.searchVector} @@ (to_tsquery('german', ${query}) || to_tsquery('english', ${query}))`,
+      );
+    }
+    conditions.push(sql`(${sql.join(matches, sql` or `)})`);
+  }
+  for (const tag of search.tags) conditions.push(hasTag((name) => sql`${name} = ${tag}`));
+  for (const site of search.sites) {
+    conditions.push(
+      sql`(${bookmarks.host} = ${site} or ${bookmarks.host} like ${`%.${escapeLike(site)}`})`,
+    );
+  }
+  const all = words.join(" & ");
+  const rank = all
+    ? sql`ts_rank(${bookmarks.searchVector}, to_tsquery('german', ${all}) || to_tsquery('english', ${all}))`
+    : undefined;
+  return { conditions, rank };
+}
 
 export function bookmarkRoutes({
   db,
@@ -156,12 +206,22 @@ export function bookmarkRoutes({
   return (
     new Hono<SessionEnv>()
       .use("*", requireSession)
-      .get("/:workspaceId/bookmarks", requireWorkspaceRole("viewer"), async (c) => {
-        const rows = await select()
-          .where(eq(bookmarks.workspaceId, c.get("workspace").id))
-          .orderBy(desc(bookmarks.createdAt), desc(bookmarks.id));
-        return c.json(rows);
-      })
+      .get(
+        "/:workspaceId/bookmarks",
+        requireWorkspaceRole("viewer"),
+        queryParams(listQuery),
+        async (c) => {
+          // `?q=` searches (best match first, then newest); without it: everything, newest first.
+          const search = parseSearch(c.req.valid("query").q ?? "");
+          const { conditions, rank } = isEmptySearch(search)
+            ? { conditions: [], rank: undefined }
+            : searchConditions(search);
+          const rows = await select()
+            .where(and(eq(bookmarks.workspaceId, c.get("workspace").id), ...conditions))
+            .orderBy(...(rank ? [desc(rank)] : []), desc(bookmarks.createdAt), desc(bookmarks.id));
+          return c.json(rows);
+        },
+      )
       // Several bookmarks at once; all or nothing (an unknown id changes nothing).
       .post(
         "/:workspaceId/bookmarks/bulk",

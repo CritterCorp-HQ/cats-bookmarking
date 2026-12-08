@@ -327,3 +327,102 @@ describe("page metadata (ADR 0104)", () => {
     expect((await w.owner.post(`${base(w.home)}/nope/refresh`)).status).toBe(404);
   });
 });
+
+describe("searching", () => {
+  const add = (body: Record<string, unknown>) => w.editor.post(base(w.home), body);
+  const search = async (q: string, client = w.viewer, workspaceId = w.home) =>
+    (
+      await json<Bookmark[]>(await client.get(`${base(workspaceId)}?q=${encodeURIComponent(q)}`))
+    ).map((b) => b.title);
+
+  beforeEach(async () => {
+    await add({
+      url: "https://www.example.com/pasta",
+      title: "Pasta carbonara",
+      description: "Das klassische Rezept",
+      note: "Zum Nachkochen",
+      tags: ["Kochen", "Italien"],
+    });
+    await add({
+      url: "https://blog.rust-lang.org/news",
+      title: "Rust news",
+      description: "Updates about the compiler",
+      tags: ["dev"],
+    });
+    await add({ url: "https://other.org/rust", title: "Rusty nails", tags: ["dev", "kochen"] });
+  });
+
+  it("finds words in title, description, note and tags, as a prefix", async () => {
+    expect(await search("carbon")).toEqual(["Pasta carbonara"]);
+    expect(await search("compiler")).toEqual(["Rust news"]);
+    expect(await search("nachkoch")).toEqual(["Pasta carbonara"]);
+    expect(await search("ital")).toEqual(["Pasta carbonara"]);
+  });
+
+  it("stems German and English words", async () => {
+    expect(await search("Rezepte")).toEqual(["Pasta carbonara"]);
+    expect(await search("update")).toEqual(["Rust news"]);
+  });
+
+  it("finds parts of the URL and domains, and requires every word", async () => {
+    expect(await search("rust-lang")).toEqual(["Rust news"]);
+    expect(await search("example.com/pas")).toEqual(["Pasta carbonara"]);
+    expect(await search("rust other")).toEqual(["Rusty nails"]);
+    expect(await search("rust zzz")).toEqual([]);
+  });
+
+  it("supports #tag and site: operators, alone and combined", async () => {
+    expect(await search("#dev")).toEqual(["Rusty nails", "Rust news"]);
+    expect(await search("#KOCHEN")).toEqual(["Rusty nails", "Pasta carbonara"]);
+    expect(await search("#dev #kochen")).toEqual(["Rusty nails"]);
+    expect(await search("#dev")).not.toContain("Pasta carbonara");
+    expect(await search("site:example.com")).toEqual(["Pasta carbonara"]);
+    expect(await search("site:rust-lang.org")).toEqual(["Rust news"]);
+    expect(await search("site:lang.org")).toEqual([]);
+    expect(await search("site:other.org #dev rust")).toEqual(["Rusty nails"]);
+  });
+
+  it("treats a half-typed operator and special characters harmlessly", async () => {
+    expect((await search("#")).length).toBe(3);
+    expect((await search("site:")).length).toBe(3);
+    expect(await search("100%")).toEqual([]);
+    expect(await search("a' & !|(:*")).toEqual([]);
+  });
+
+  it("lists everything newest first without a query", async () => {
+    expect(await search("")).toEqual(["Rusty nails", "Rust news", "Pasta carbonara"]);
+  });
+
+  it("stays inside the collection and the role's reach", async () => {
+    await w.owner.post(base(w.other), { url: "https://rust.example/x", title: "Rust elsewhere" });
+    expect(await search("rust")).not.toContain("Rust elsewhere");
+    expect(await search("rust", w.owner, w.other)).toEqual(["Rust elsewhere"]);
+    expect((await w.outsider.get(`${base(w.home)}?q=rust`)).status).toBe(404);
+  });
+
+  it("follows edits to title and tags", async () => {
+    const [first] = await json<Bookmark[]>(await w.viewer.get(base(w.home)));
+    await w.editor.patch(`${base(w.home)}/${first?.id}`, { title: "Zebra", tags: ["streifen"] });
+    expect(await search("zebra")).toEqual(["Zebra"]);
+    expect(await search("#streifen")).toEqual(["Zebra"]);
+    expect(await search("#dev")).toEqual(["Rust news"]);
+  });
+
+  it("answers quickly with 10,000 bookmarks", async () => {
+    await database.client.query(
+      `insert into bookmarks (workspace_id, url, normalized_url, title, description)
+       select $1, 'https://site' || (i % 200) || '.example/page' || i, 'n' || i,
+              'Bookmark number ' || i, 'Some text about topic' || (i % 50)
+       from generate_series(1, 10000) as i`,
+      [w.home],
+    );
+    const started = performance.now();
+    const found = await json<Bookmark[]>(
+      await w.viewer.get(`${base(w.home)}?q=topic3+site:site3.example`),
+    );
+    const took = performance.now() - started;
+    expect(found).toHaveLength(50);
+    // The target is ~100 ms on small hardware; PGlite (WebAssembly) is several times slower.
+    expect(took).toBeLessThan(1500);
+  });
+});

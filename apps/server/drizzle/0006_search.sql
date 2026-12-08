@@ -1,0 +1,3 @@
+ALTER TABLE "bookmarks" ADD COLUMN "search_vector" "tsvector" GENERATED ALWAYS AS (setweight(to_tsvector('german', title), 'A') || setweight(to_tsvector('english', title), 'A') || setweight(to_tsvector('german', coalesce(description, '')), 'B') || setweight(to_tsvector('english', coalesce(description, '')), 'B') || setweight(to_tsvector('german', coalesce(note, '')), 'C') || setweight(to_tsvector('english', coalesce(note, '')), 'C')) STORED NOT NULL;--> statement-breakpoint
+ALTER TABLE "bookmarks" ADD COLUMN "host" text GENERATED ALWAYS AS (lower(substring(url from '^[A-Za-z]+://(?:[^/?#@]*@)?([^/:?#]*)'))) STORED NOT NULL;--> statement-breakpoint
+CREATE INDEX "bookmarks_search_vector_index" ON "bookmarks" USING gin ("search_vector");

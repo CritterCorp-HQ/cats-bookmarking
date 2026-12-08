@@ -63,7 +63,7 @@ export function OrganizationNav({
     key: string,
     label: ReactNode,
     icon: ReactNode,
-    search: { category?: string; tag?: string[] },
+    search: { category?: string; tag?: string[]; q?: string },
     active: boolean,
   ) => (
     <NavLink
@@ -87,6 +87,7 @@ export function OrganizationNav({
   const withTags = (category?: string) => ({
     ...(category && { category }),
     ...(filter.tags.length > 0 && { tag: filter.tags }),
+    ...(filter.q && { q: filter.q }),
   });
   // Not a NavLink with children: that one would only fold open instead of following the link.
   const categoryLink = (node: CategoryEntry): ReactNode => (
@@ -174,6 +175,7 @@ export function OrganizationNav({
                   search={{
                     ...(filter.category && { category: filter.category }),
                     ...(next.length > 0 && { tag: next }),
+                    ...(filter.q && { q: filter.q }),
                   }}
                   {...props}
                 />

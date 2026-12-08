@@ -64,7 +64,7 @@ impossible. Status is updated as work lands.
 | R3  | Add bookmarks without signing in, through a secret, write-only drop link; a member approves them before anything else happens with them. | Done    | [capture.md](domain/capture.md)             |
 | R4  | The server fetches a page's metadata (title, description, favicon, preview image), but never a copy of the page.                         | Done    | [ADR 0104](adr/0104-page-metadata-fetch.md) |
 | R5  | Bookmarks are organized with tags and categories.                                                                                        | Done    | [organization.md](domain/organization.md)   |
-| R6  | Search over title, URL, description, notes and tags.                                                                                     | Planned |                                             |
+| R6  | Search over title, URL, description, notes and tags.                                                                                     | Done    | [search.md](domain/search.md)               |
 | R7  | Import a browser's bookmark export (Netscape bookmark HTML).                                                                             | Planned |                                             |
 | R8  | Optional, per collection: an AI model behind an OpenAI-compatible API adds tags, assigns or suggests categories and writes descriptions. | Done    | [ai.md](domain/ai.md)                       |
 
