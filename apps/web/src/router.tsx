@@ -40,6 +40,7 @@ import {
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguageMenu, LanguageSubMenu } from "./language-menu.tsx";
+import { readLastWorkspace, rememberWorkspace } from "./last-workspace.ts";
 import { queryClient } from "./query-client.ts";
 import { AccountPage } from "./routes/account.tsx";
 import { SuggestionsPage } from "./routes/ai.tsx";
@@ -49,14 +50,13 @@ import { DropPage, InboxPage } from "./routes/drop.tsx";
 import { ImportPage } from "./routes/import.tsx";
 import { InvitePage } from "./routes/invite.tsx";
 import { MembersPage } from "./routes/members.tsx";
+import { parseSaveSearch, SavePage } from "./routes/save.tsx";
 import { SystemPage } from "./routes/system.tsx";
 import { fetchSystem, systemQueryKey, updateAvailable } from "./routes/system-query.ts";
 import { UsersPage } from "./routes/users.tsx";
 import { WorkspaceNav } from "./routes/workspace-nav.tsx";
 import { WorkspaceLayout, WorkspaceSettingsPage, WorkspacesPage } from "./routes/workspaces.tsx";
 import { meQuery, safeRedirect, setupQuery, signOut } from "./session.ts";
-
-const LAST_WORKSPACE_KEY = "app.lastWorkspace";
 
 /** Whether an update is available (the updater checks hourly); only the owner may ask. */
 function useUpdateAvailable(enabled: boolean) {
@@ -69,21 +69,6 @@ function useUpdateAvailable(enabled: boolean) {
     refetchInterval: 30 * 60_000,
   });
   return updateAvailable(system.data);
-}
-
-function readLastWorkspace(): string | null {
-  try {
-    return localStorage.getItem(LAST_WORKSPACE_KEY);
-  } catch {
-    return null;
-  }
-}
-function rememberWorkspace(id: string) {
-  try {
-    localStorage.setItem(LAST_WORKSPACE_KEY, id);
-  } catch {
-    // Not essential: the workspace list is always one click away.
-  }
 }
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> });
@@ -326,17 +311,30 @@ function AppLayout() {
   );
 }
 
-/** Route guard: first-run setup pending → /setup; nobody logged in → /login. */
+/** Route guard: first-run setup pending → /setup; nobody logged in → /login, then back here. */
+async function requireSession(location: { href: string }) {
+  if ((await queryClient.fetchQuery(setupQuery)).needed) throw redirect({ to: "/setup" });
+  const me = await queryClient.fetchQuery(meQuery);
+  if (!me) throw redirect({ to: "/login", search: { redirect: location.href } });
+  return { me };
+}
+
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "app",
-  beforeLoad: async ({ location }) => {
-    if ((await queryClient.fetchQuery(setupQuery)).needed) throw redirect({ to: "/setup" });
-    const me = await queryClient.fetchQuery(meQuery);
-    if (!me) throw redirect({ to: "/login", search: { redirect: location.href } });
-    return { me };
-  },
+  beforeLoad: ({ location }) => requireSession(location),
   component: AppLayout,
+});
+
+// The bookmarklet's popup (docs/domain/capture.md): signed in, but without the app shell.
+const saveRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/save",
+  validateSearch: parseSaveSearch,
+  beforeLoad: ({ location }) => requireSession(location),
+  component: function Save() {
+    return <SavePage search={saveRoute.useSearch()} />;
+  },
 });
 
 /** `/` goes to the last used workspace, or the workspace list. */
@@ -441,6 +439,7 @@ const usersRoute = createRoute({
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     publicRoute.addChildren([setupRoute, loginRoute, inviteRoute, dropRoute]),
+    saveRoute,
     appRoute.addChildren([
       indexRoute,
       workspacesRoute,

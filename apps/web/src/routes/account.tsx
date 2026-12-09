@@ -31,6 +31,7 @@ import {
   regenerateBackupCodes,
 } from "../session.ts";
 import { SessionsCard } from "./account-sessions.tsx";
+import { BookmarkletCard } from "./bookmarklet.tsx";
 
 /** Backup codes below this count get a hint to generate new ones. */
 const LOW_BACKUP_CODES = 3;
@@ -73,6 +74,8 @@ export function AccountPage() {
           {t("account.signedInAs", { name: me.data.user.name, email: me.data.user.email })}
         </Text>
       )}
+
+      <BookmarkletCard />
 
       <ChangePassword />
 
