@@ -17,7 +17,8 @@ SSRF lever if it may reach the server's own network.
   `<title>`, `description`, Open Graph / Twitter tags and `<link rel=icon>` (fallback
   `/favicon.ico`), and dropped. At most 5 redirects, 10 s for everything, `text/html` and
   `application/xhtml+xml` only. No JavaScript is run, so pages that render client-side yield what
-  their static head says.
+  their static head says. The parser is a single linear pass (no backtracking regexes over the
+  page), so a crafted page costs time proportional to its size and cannot stall the event loop.
 - **In the background, in-process.** Saving returns at once; a small in-process queue (three at a
   time) fetches afterwards. `bookmarks.metadata_status` is `pending` → `done` / `failed`; the
   server resumes `pending` rows when it starts, which also covers bookmarks saved before this
