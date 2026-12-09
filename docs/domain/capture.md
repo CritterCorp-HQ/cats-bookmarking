@@ -1,11 +1,32 @@
-# Capture: the drop link
+# Capture: bookmarklet and drop link
 
-Ways to get a link into a collection without typing it into the app. The bookmarklet is planned;
-the **drop link** exists ([ADR 0102](../adr/0102-unauthenticated-drop-link.md), R3 in the
+Ways to get a link into a collection without typing it into the app: the **bookmarklet** (below)
+and the **drop link** ([ADR 0102](../adr/0102-unauthenticated-drop-link.md), R3 in the
 [vision](../vision.md)): a secret address that lets anyone who knows it **add** links to a
 collection without signing in, and nothing else.
 
-## Rules
+## The bookmarklet
+
+R2 in the [vision](../vision.md), [ADR 0109](../adr/0109-bookmarklet-opens-a-save-popup.md).
+
+- The account page ("Konto & Sicherheit") has a card with the bookmarklet as a button to drag into
+  the bookmarks bar, a button that copies the code (for browsers where dragging fails) and short
+  instructions. The code is `buildBookmarklet(origin)` in `packages/core`.
+- Clicking it on any page opens a popup (`window.open`, `noopener`) at
+  `<APP_URL>/save?url=&title=&note=` with the page's address, title and selected text (cut to 1000
+  characters) in the query. It injects nothing into the page, so it works wherever scripts from
+  bookmarks run at all; a few sites (e.g. GitHub) forbid even that.
+- **`/save` is a contract:** installed bookmarklets can't be updated, so it keeps accepting these
+  three parameters; others may only be added.
+- The popup (`apps/web/src/routes/save.tsx`, no app shell) shows address, title, collection
+  (the one used last, only collections where one may add), optional category and tags, and the
+  note if text was selected. **Nothing is saved before "Speichern"**; then it calls the normal
+  `POST /api/workspaces/:id/bookmarks` and closes itself (if the browser keeps it open, it says
+  so). The saved bookmark follows the usual rules, metadata fetch and AI included.
+- Not signed in: the popup goes to the login with `redirect=/save?…` and continues afterwards.
+- Someone who may not add anywhere (viewer everywhere) sees a notice instead of the form.
+
+## The drop link: rules
 
 - **One drop link per collection**, managed by its owners on the settings page ("Ablage-Link").
   The address is `<APP_URL>/drop/<token>`; the token is 256 random bits, shown **once** when the
@@ -31,7 +52,7 @@ collection without signing in, and nothing else.
   ([ADR 0104](../adr/0104-page-metadata-fetch.md)), and, if the collection's AI integration runs
   automatically, the AI sorts it afterwards ([ai](ai.md)). An unapproved entry is never sent to the
   model. **Discarding** deletes the entry. Viewers don't see the inbox.
-- The inbox holds dropped links only. Bookmarks saved in the app or (later) with the bookmarklet
+- The inbox holds dropped links only. Bookmarks saved in the app or with the bookmarklet
   go straight into the list, "Unsorted" if no category is chosen
   ([organization](organization.md)). This differs from the proposal in issue #5.
 

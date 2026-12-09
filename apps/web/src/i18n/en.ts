@@ -299,6 +299,31 @@ export const en: Translation = {
     inbox: "Inbox",
     import: "Import",
   },
+  save: {
+    title: "Save page",
+    titleLabel: "Title (optional)",
+    noteLabel: "Note",
+    save: "Save",
+    saved: "Saved",
+    closeHint: "This window closes in a moment. If it doesn't, you can close it now.",
+    hint: "The collection you used last is preselected.",
+    noWorkspace:
+      "You are not allowed to add bookmarks to any collection. Ask to be invited as an editor.",
+  },
+  bookmarklet: {
+    title: "Bookmark button",
+    intro: "Save the page you are looking at to CATS with one click.",
+    button: "Save to CATS",
+    stepDrag: "Drag the button above into your bookmarks bar.",
+    stepCopy:
+      "Doesn't work (e.g. in Safari)? Copy the code below, create a new bookmark and paste it as its address.",
+    stepUse:
+      "Click it on any page: a small CATS window opens, you pick collection, category and tags and save. Selected text becomes the note.",
+    copy: "Copy code",
+    copied: "Copied",
+    limits:
+      "Some sites (e.g. GitHub) forbid bookmarklets. There, use the drop link or paste the address into CATS.",
+  },
   drop: {
     title: "Drop a link",
     intro: "Drop a link here without signing in. A member of the collection reviews it afterwards.",

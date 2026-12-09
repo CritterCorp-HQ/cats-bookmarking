@@ -60,7 +60,7 @@ impossible. Status is updated as work lands.
 | ID  | Requirement                                                                                                                              | Status  | Where                                       |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------- |
 | R1  | Add a bookmark directly in the UI.                                                                                                       | Done    | [bookmarks.md](domain/bookmarks.md)         |
-| R2  | Save the page currently open in the browser with a bookmarklet.                                                                          | Planned |                                             |
+| R2  | Save the page currently open in the browser with a bookmarklet.                                                                          | Done    | [capture.md](domain/capture.md)             |
 | R3  | Add bookmarks without signing in, through a secret, write-only drop link; a member approves them before anything else happens with them. | Done    | [capture.md](domain/capture.md)             |
 | R4  | The server fetches a page's metadata (title, description, favicon, preview image), but never a copy of the page.                         | Done    | [ADR 0104](adr/0104-page-metadata-fetch.md) |
 | R5  | Bookmarks are organized with tags and categories.                                                                                        | Done    | [organization.md](domain/organization.md)   |

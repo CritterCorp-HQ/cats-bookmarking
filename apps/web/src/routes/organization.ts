@@ -82,7 +82,11 @@ export function useBookmarkSearch(q: string | undefined) {
 }
 
 export function useCategories() {
-  const workspaceId = useWorkspaceId();
+  return useCategoriesOf(useWorkspaceId());
+}
+
+/** The same for a collection that is not (only) in the address, like the bookmarklet popup's. */
+export function useCategoriesOf(workspaceId: string) {
   const { t } = useTranslation();
   return useQuery({
     queryKey: categoriesKey(workspaceId),
@@ -95,7 +99,10 @@ export function useCategories() {
 }
 
 export function useTags() {
-  const workspaceId = useWorkspaceId();
+  return useTagsOf(useWorkspaceId());
+}
+
+export function useTagsOf(workspaceId: string) {
   const { t } = useTranslation();
   return useQuery({
     queryKey: tagsKey(workspaceId),

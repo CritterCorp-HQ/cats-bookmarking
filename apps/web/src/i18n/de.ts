@@ -302,6 +302,31 @@ export const de = {
     inbox: "Eingang",
     import: "Import",
   },
+  save: {
+    title: "Seite speichern",
+    titleLabel: "Titel (optional)",
+    noteLabel: "Notiz",
+    save: "Speichern",
+    saved: "Gespeichert",
+    closeHint: "Das Fenster schließt sich gleich. Falls nicht, kannst du es jetzt schließen.",
+    hint: "Die Sammlung, die du zuletzt benutzt hast, ist vorausgewählt.",
+    noWorkspace:
+      "Du darfst in keiner Sammlung Lesezeichen anlegen. Bitte lass dich als Bearbeiter einladen.",
+  },
+  bookmarklet: {
+    title: "Lesezeichen-Button",
+    intro: "Speichere die Seite, die du gerade ansiehst, mit einem Klick in CATS.",
+    button: "In CATS speichern",
+    stepDrag: "Ziehe den Button oben in deine Lesezeichenleiste.",
+    stepCopy:
+      "Geht das nicht (z. B. in Safari)? Kopiere den Code unten, lege ein neues Lesezeichen an und füge ihn als Adresse ein.",
+    stepUse:
+      "Klicke auf einer beliebigen Seite darauf: Ein kleines CATS-Fenster öffnet sich, du wählst Sammlung, Kategorie und Tags und speicherst. Markierter Text wird als Notiz übernommen.",
+    copy: "Code kopieren",
+    copied: "Kopiert",
+    limits:
+      "Einige Seiten (z. B. GitHub) verbieten Lesezeichen-Skripte. Dort hilft der Ablage-Link oder du fügst die Adresse in CATS ein.",
+  },
   drop: {
     title: "Link ablegen",
     intro:
