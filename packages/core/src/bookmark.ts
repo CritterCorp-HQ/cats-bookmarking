@@ -3,6 +3,8 @@ export const MAX_BOOKMARK_URL_LENGTH = 2048;
 export const MAX_BOOKMARK_TITLE_LENGTH = 300;
 export const MAX_BOOKMARK_DESCRIPTION_LENGTH = 2000;
 export const MAX_BOOKMARK_NOTE_LENGTH = 10000;
+/** Bookmarks per page of the list (fixed for now; the server cuts the list, not the client). */
+export const BOOKMARKS_PAGE_SIZE = 24;
 /** A note on a link dropped without signing in (ADR 0102) is shorter than one written in the app. */
 export const MAX_DROP_NOTE_LENGTH = 1000;
 /** Unapproved dropped links per collection; more are refused until someone clears the inbox. */

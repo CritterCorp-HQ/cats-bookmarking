@@ -32,9 +32,9 @@ Without words (only `#tag` / `site:`) it is newest first.
 
 ## API
 
-`GET /api/workspaces/:workspaceId/bookmarks?q=<query>` (viewer): the same objects as the list,
+`GET /api/workspaces/:workspaceId/bookmarks?q=<query>` (viewer): the same page object as the list,
 only the matching ones, best match first. `q` empty or missing: the whole list; longer than 200
-characters: 400. All matches are returned; the list is not paginated.
+characters: 400. The matches come page by page, 24 per page ([pagination](bookmarks.md#pagination)).
 
 Only bookmarks are searched. Entries in the [drop-link](capture.md) inbox are not bookmarks until a
 member approves them and never appear.
@@ -46,4 +46,4 @@ member approves them and never appear.
   letters and digits, `LIKE` input is escaped, everything else is bound parameters.
 - `bookmarks.search_vector` (GIN) and `bookmarks.host` are generated columns
   (`apps/server/src/db/schema.ts`, migration `0006_search`).
-- `apps/web/src/routes/bookmarks.tsx`, `organization.ts` (`useBookmarkSearch`).
+- `apps/web/src/routes/bookmarks.tsx`, `organization.ts` (`useBookmarks`).

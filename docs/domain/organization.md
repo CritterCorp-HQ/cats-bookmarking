@@ -36,13 +36,15 @@ below the categories in the sidebar. Moving a link by hand drops its open sugges
 
 The list filter is in the URL (`?category=<id|none>&tag=a&tag=b`), so a view can be linked and
 survives a reload. A bookmark must carry **all** selected tags and be in the selected category
-(or below it). Filtering runs in the browser on the loaded list (`filterBookmarks` in
-`packages/core`).
+(or below it). The server filters (`GET …/bookmarks?category=&tag=`, case-insensitive tags), so the
+[page](bookmarks.md#pagination) it returns is already the filtered one. The sidebar's "All bookmarks"
+and "Unsorted" numbers come from `GET …/bookmarks/counts` (`{ all, inbox }`).
 
 ## Bulk actions
 
 Select bookmarks with the checkboxes (or "select all shown"); a bar offers: move to a category
-(or the inbox), add tags, remove tags, delete. A request is all or nothing.
+(or the inbox), add tags, remove tags, delete. "Select all" means the bookmarks on the current
+page; a selection never includes bookmarks of other pages. A request is all or nothing.
 
 ## Roles
 

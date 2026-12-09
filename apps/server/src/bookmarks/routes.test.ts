@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, createTestDatabase } from "../test/harness.ts";
-import { createWorld, json, type World } from "../test/world.ts";
+import { createWorld, items, json, type World } from "../test/world.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let w: World;
@@ -40,7 +40,7 @@ describe("adding bookmarks", () => {
       createdByName: "editor",
       duplicate: false,
     });
-    const list = await json<Bookmark[]>(await w.viewer.get(base(w.home)));
+    const list = await items<Bookmark>(await w.viewer.get(base(w.home)));
     expect(list.map((b) => b.url)).toEqual(["https://www.example.com/a?x=1"]);
   });
 
@@ -70,7 +70,7 @@ describe("adding bookmarks", () => {
     await w.editor.post(base(w.home), { url: "https://e.com/a?utm_source=x" });
     await w.editor.post(base(w.home), { url: "https://E.com/a/" });
     await w.editor.post(base(w.home), { url: "https://e.com/other" });
-    const list = await json<Bookmark[]>(await w.editor.get(base(w.home)));
+    const list = await items<Bookmark>(await w.editor.get(base(w.home)));
     expect(list.map((b) => [b.url, b.duplicate])).toEqual([
       ["https://e.com/other", false],
       ["https://e.com/a/", true],
@@ -80,7 +80,7 @@ describe("adding bookmarks", () => {
 
   it("lists the newest first", async () => {
     for (const n of [1, 2, 3]) await w.editor.post(base(w.home), { url: `https://e.com/${n}` });
-    const list = await json<Bookmark[]>(await w.editor.get(base(w.home)));
+    const list = await items<Bookmark>(await w.editor.get(base(w.home)));
     expect(list.map((b) => b.url)).toEqual([
       "https://e.com/3",
       "https://e.com/2",
@@ -130,7 +130,7 @@ describe("changing and deleting", () => {
   it("deletes", async () => {
     const b = await saved();
     expect((await w.editor.delete(`${base(w.home)}/${b.id}`)).status).toBe(204);
-    expect(await json<Bookmark[]>(await w.editor.get(base(w.home)))).toEqual([]);
+    expect(await items<Bookmark>(await w.editor.get(base(w.home)))).toEqual([]);
     expect((await w.editor.delete(`${base(w.home)}/${b.id}`)).status).toBe(404);
     expect((await w.editor.delete(`${base(w.home)}/nope`)).status).toBe(404);
   });
@@ -143,7 +143,7 @@ describe("access", () => {
     expect((await w.viewer.post(base(w.home), { url: "https://e.com/b" })).status).toBe(403);
     expect((await w.viewer.patch(`${base(w.home)}/${b.id}`, { title: "x" })).status).toBe(403);
     expect((await w.viewer.delete(`${base(w.home)}/${b.id}`)).status).toBe(403);
-    expect(await json<Bookmark[]>(await w.owner.get(base(w.home)))).toHaveLength(1);
+    expect(await items<Bookmark>(await w.owner.get(base(w.home)))).toHaveLength(1);
   });
 
   it("never shows or touches another collection's bookmarks", async () => {
@@ -157,11 +157,11 @@ describe("access", () => {
     expect((await w.outsider.post(base(w.home), { url: "https://e.com/x" })).status).toBe(404);
 
     // Member of "other" only: an id from "home" is unknown there, and duplicates don't cross over.
-    const list = await json<Bookmark[]>(await w.outsider.get(base(w.other)));
+    const list = await items<Bookmark>(await w.outsider.get(base(w.other)));
     expect(list.map((b) => [b.id, b.duplicate])).toEqual([[theirs.id, false]]);
     expect((await w.owner.patch(`${base(w.other)}/${mine.id}`, { title: "x" })).status).toBe(404);
     expect((await w.owner.delete(`${base(w.other)}/${mine.id}`)).status).toBe(404);
-    expect((await json<Bookmark[]>(await w.owner.get(base(w.home))))[0]?.id).toBe(mine.id);
+    expect((await items<Bookmark>(await w.owner.get(base(w.home))))[0]?.id).toBe(mine.id);
   });
 
   it("needs a session", async () => {
@@ -193,7 +193,7 @@ describe("page metadata (ADR 0104)", () => {
     return { editor, metadata };
   }
   const list = async (c: { get: (p: string) => Promise<Response> }) =>
-    (await json<Bookmark[]>(await c.get(base(w.home))))[0] as Bookmark;
+    (await items<Bookmark>(await c.get(base(w.home))))[0] as Bookmark;
 
   it("saves at once and fills title, description, icon and image afterwards", async () => {
     const { editor, metadata } = await setup();
@@ -301,7 +301,7 @@ describe("page metadata (ADR 0104)", () => {
     await metadata.idle();
     expect(calls).toBe(0);
     expect(
-      (await json<Bookmark[]>(await editor.get(base(w.home)))).map((b) => b.metadataStatus),
+      (await items<Bookmark>(await editor.get(base(w.home)))).map((b) => b.metadataStatus),
     ).toEqual(["failed", "failed"]);
   });
 
@@ -332,7 +332,7 @@ describe("searching", () => {
   const add = (body: Record<string, unknown>) => w.editor.post(base(w.home), body);
   const search = async (q: string, client = w.viewer, workspaceId = w.home) =>
     (
-      await json<Bookmark[]>(await client.get(`${base(workspaceId)}?q=${encodeURIComponent(q)}`))
+      await items<Bookmark>(await client.get(`${base(workspaceId)}?q=${encodeURIComponent(q)}`))
     ).map((b) => b.title);
 
   beforeEach(async () => {
@@ -401,7 +401,7 @@ describe("searching", () => {
   });
 
   it("follows edits to title and tags", async () => {
-    const [first] = await json<Bookmark[]>(await w.viewer.get(base(w.home)));
+    const [first] = await items<Bookmark>(await w.viewer.get(base(w.home)));
     await w.editor.patch(`${base(w.home)}/${first?.id}`, { title: "Zebra", tags: ["streifen"] });
     expect(await search("zebra")).toEqual(["Zebra"]);
     expect(await search("#streifen")).toEqual(["Zebra"]);
@@ -417,12 +417,110 @@ describe("searching", () => {
       [w.home],
     );
     const started = performance.now();
-    const found = await json<Bookmark[]>(
+    const found = await json<{ items: Bookmark[]; total: number }>(
       await w.viewer.get(`${base(w.home)}?q=topic3+site:site3.example`),
     );
     const took = performance.now() - started;
-    expect(found).toHaveLength(50);
+    expect(found.total).toBe(50);
+    expect(found.items).toHaveLength(24);
     // The target is ~100 ms on small hardware; PGlite (WebAssembly) is several times slower.
     expect(took).toBeLessThan(1500);
+  });
+});
+
+describe("pages", () => {
+  const page = async (query = "", client = w.viewer, workspaceId = w.home) =>
+    json<{ items: Bookmark[]; total: number; page: number; pageSize: number }>(
+      await client.get(`${base(workspaceId)}?${query}`),
+    );
+  const insert = (count: number, workspaceId = w.home, categoryId: string | null = null) =>
+    database.client.query(
+      `insert into bookmarks (workspace_id, category_id, url, normalized_url, title, created_at)
+       select $1, $2, 'https://site.example/' || i, 'n' || i, 'Bookmark ' || i,
+              now() - make_interval(secs => i)
+       from generate_series(1, $3::int) as i`,
+      [workspaceId, categoryId, count],
+    );
+
+  it("returns 24 bookmarks per page, newest first, with the total", async () => {
+    await insert(60);
+    const first = await page();
+    expect(first).toMatchObject({ total: 60, page: 1, pageSize: 24 });
+    expect(first.items).toHaveLength(24);
+    expect(first.items[0]?.title).toBe("Bookmark 1");
+    const third = await page("page=3");
+    expect(third.items.map((b) => b.title)).toEqual(
+      Array.from({ length: 12 }, (_, i) => `Bookmark ${49 + i}`),
+    );
+    const titles = [...first.items, ...(await page("page=2")).items, ...third.items];
+    expect(new Set(titles.map((b) => b.id)).size).toBe(60);
+  });
+
+  it("is an empty page beyond the last one, and 400 for a page that is no number", async () => {
+    await insert(5);
+    expect(await page("page=2")).toMatchObject({ items: [], total: 5, page: 2 });
+    expect((await w.viewer.get(`${base(w.home)}?page=0`)).status).toBe(400);
+    expect((await w.viewer.get(`${base(w.home)}?page=x`)).status).toBe(400);
+  });
+
+  it("filters by category (with its subcategories), inbox and tags before cutting the page", async () => {
+    const make = async (name: string, parentId?: string) =>
+      json<{ id: string }>(
+        await w.owner.post(`/workspaces/${w.home}/categories`, { name, parentId }),
+      );
+    const parent = await make("Parent");
+    const child = await make("Child", parent.id);
+    await insert(30, w.home, parent.id);
+    await insert(1, w.home, child.id);
+    await insert(2);
+    await w.editor.post(base(w.home), { url: "https://tagged.example/", tags: ["Kochen"] });
+    await w.editor.post(base(w.home), {
+      url: "https://tagged.example/2",
+      tags: ["kochen", "Italien"],
+      categoryId: child.id,
+    });
+
+    expect((await page(`category=${parent.id}`)).total).toBe(32);
+    expect((await page(`category=${parent.id}`)).items).toHaveLength(24);
+    expect((await page(`category=${child.id}`)).total).toBe(2);
+    expect((await page("category=none")).total).toBe(3);
+    expect((await page("tag=KOCHEN")).total).toBe(2);
+    expect((await page("tag=kochen&tag=italien")).total).toBe(1);
+    expect((await page(`category=${child.id}&tag=kochen`)).total).toBe(1);
+    expect((await page(`category=${parent.id}&q=tagged`)).total).toBe(1);
+    // Another collection's or an unknown category matches nothing here.
+    expect((await page("category=00000000-0000-4000-8000-000000000000")).total).toBe(0);
+    expect((await w.viewer.get(`${base(w.home)}?category=nope`)).status).toBe(400);
+  });
+
+  it("pages through search results", async () => {
+    await insert(30);
+    const found = await page("q=bookmark&page=2");
+    expect(found).toMatchObject({ total: 30, page: 2 });
+    expect(found.items).toHaveLength(6);
+  });
+
+  it("flags duplicates whatever the list is filtered by", async () => {
+    const category = await json<{ id: string }>(
+      await w.owner.post(`/workspaces/${w.home}/categories`, { name: "Shelf" }),
+    );
+    await w.editor.post(base(w.home), { url: "https://twice.example/" });
+    await w.editor.post(base(w.home), { url: "https://twice.example/", categoryId: category.id });
+    const filtered = await page(`category=${category.id}`);
+    expect(filtered.items.map((b) => b.duplicate)).toEqual([true]);
+  });
+
+  it("counts all and unsorted bookmarks of the collection only", async () => {
+    await insert(30);
+    await insert(4, w.other);
+    const category = await json<{ id: string }>(
+      await w.owner.post(`/workspaces/${w.home}/categories`, { name: "Shelf" }),
+    );
+    await w.editor.post(base(w.home), { url: "https://a.example/", categoryId: category.id });
+    expect(await json(await w.viewer.get(`${base(w.home)}/counts`))).toEqual({
+      all: 31,
+      inbox: 30,
+    });
+    expect((await w.outsider.get(`${base(w.home)}/counts`)).status).toBe(404);
   });
 });

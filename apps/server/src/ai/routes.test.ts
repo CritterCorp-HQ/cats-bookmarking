@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, createTestDatabase } from "../test/harness.ts";
-import { createWorld, json, type World } from "../test/world.ts";
+import { createWorld, items, json, type World } from "../test/world.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let w: World;
@@ -120,7 +120,7 @@ async function configure(owner: Client, overrides: Partial<typeof settings> = {}
 }
 
 async function listBookmarks(client: Client) {
-  return json<Bookmark[]>(await client.get(bookmarksPath(w.home)));
+  return items<Bookmark>(await client.get(bookmarksPath(w.home)));
 }
 
 async function bookmark(client: Client, id: string) {

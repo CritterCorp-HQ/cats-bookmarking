@@ -16,10 +16,11 @@ export type Tag = InferResponseType<
   200
 >[number];
 
-export type Bookmark = InferResponseType<
+type BookmarkPage = InferResponseType<
   (typeof api.workspaces)[":workspaceId"]["bookmarks"]["$get"],
   200
->[number];
+>;
+export type Bookmark = BookmarkPage["items"][number];
 
 export const bookmarksKey = (workspaceId: string) => ["workspaces", workspaceId, "bookmarks"];
 export const categoriesKey = (workspaceId: string) => ["workspaces", workspaceId, "categories"];
@@ -34,50 +35,57 @@ export function invalidateOrganization(queryClient: QueryClient, workspaceId: st
   );
 }
 
-/** The collection's bookmarks; the sidebar counts and the list share this one request. */
-export function useBookmarks() {
+/** Where the list's queries live, below {@link bookmarksKey}: invalidating that reloads them. */
+export const bookmarkListKey = (workspaceId: string) => [...bookmarksKey(workspaceId), "list"];
+
+const anyPending = (page: BookmarkPage | undefined) =>
+  page?.items.some((b) => b.metadataStatus === "pending" || b.aiStatus === "pending");
+
+/**
+ * One page of the bookmarks matching the filter and the search query, best match or newest first
+ * (`GET …/bookmarks`). The server cuts the page; nothing else is loaded.
+ */
+export function useBookmarks(filter: ActiveFilter, options?: { enabled?: boolean }) {
   const workspaceId = useWorkspaceId();
   const { t } = useTranslation();
+  const page = filter.page ?? 1;
   return useQuery({
-    queryKey: bookmarksKey(workspaceId),
+    queryKey: [...bookmarkListKey(workspaceId), filter.category, filter.tags, filter.q, page],
+    enabled: options?.enabled ?? true,
+    // The old page stays on screen until the new one is there.
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const res = await api.workspaces[":workspaceId"].bookmarks.$get({
         param: { workspaceId },
-        query: {},
+        query: {
+          page: String(page),
+          ...(filter.q && { q: filter.q }),
+          ...(filter.category && { category: filter.category }),
+          ...(filter.tags.length > 0 && { tag: filter.tags }),
+        },
       });
       if (!res.ok) throw new Error(t("bookmarks.loadFailed"));
       return res.json();
     },
     // Page metadata and AI runs finish shortly after saving (ADR 0104, 0106): look again until
     // nothing is pending.
-    refetchInterval: (query) =>
-      query.state.data?.some((b) => b.metadataStatus === "pending" || b.aiStatus === "pending")
-        ? 2000
-        : false,
+    refetchInterval: (query) => (anyPending(query.state.data) ? 2000 : false),
   });
 }
 
-/** The bookmarks matching a search query, best match first (`GET …/bookmarks?q=`). */
-export function useBookmarkSearch(q: string | undefined) {
+/** How many bookmarks the collection has, in all and without a category (the sidebar's numbers). */
+export function useBookmarkCounts() {
   const workspaceId = useWorkspaceId();
   const { t } = useTranslation();
   return useQuery({
-    // Below the bookmarks key: whatever invalidates the list invalidates the results.
-    queryKey: [...bookmarksKey(workspaceId), "search", q],
-    enabled: !!q,
-    placeholderData: keepPreviousData,
+    queryKey: [...bookmarksKey(workspaceId), "counts"],
     queryFn: async () => {
-      const res = await api.workspaces[":workspaceId"].bookmarks.$get({
+      const res = await api.workspaces[":workspaceId"].bookmarks.counts.$get({
         param: { workspaceId },
-        query: { q },
       });
       if (!res.ok) throw new Error(t("bookmarks.loadFailed"));
       return res.json();
     },
-    refetchInterval: (query) =>
-      query.state.data?.some((b) => b.metadataStatus === "pending" || b.aiStatus === "pending")
-        ? 2000
-        : false,
   });
 }
 
@@ -150,16 +158,29 @@ export interface ActiveFilter {
   tags: string[];
   /** The search query. */
   q?: string | undefined;
+  /** Page of the list, 1 when unset. Any change of the filter goes back to the first page. */
+  page?: number | undefined;
 }
 
 /** What the bookmark list is filtered by; lives in the URL so it can be linked and reloaded. */
 export function useBookmarkFilter() {
-  const search = useSearch({ strict: false }) as { category?: string; tag?: string[]; q?: string };
+  const search = useSearch({ strict: false }) as {
+    category?: string;
+    tag?: string[];
+    q?: string;
+    page?: number;
+  };
   const navigate = useNavigate();
   const workspaceId = useWorkspaceId();
-  const filter: ActiveFilter = { category: search.category, tags: search.tag ?? [], q: search.q };
+  const filter: ActiveFilter = {
+    category: search.category,
+    tags: search.tag ?? [],
+    q: search.q,
+    page: search.page ?? 1,
+  };
   // Changes to the filter keep the query (`q` is only touched when given) and, for typing in the
-  // search field, replace the history entry instead of adding one per pause.
+  // search field, replace the history entry instead of adding one per pause. The page is only kept
+  // when given: a new filter or query starts on the first page.
   const set = (next: ActiveFilter, options?: { replace?: boolean }) => {
     const q = "q" in next ? next.q : search.q;
     return navigate({
@@ -170,6 +191,7 @@ export function useBookmarkFilter() {
         ...(next.category && { category: next.category }),
         ...(next.tags.length > 0 && { tag: next.tags }),
         ...(q && { q }),
+        ...(next.page && next.page > 1 && { page: next.page }),
       },
     });
   };

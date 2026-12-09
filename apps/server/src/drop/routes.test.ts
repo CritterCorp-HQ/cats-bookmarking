@@ -1,7 +1,7 @@
 import { MAX_DROP_INBOX } from "@cats-bookmarking/core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestApp, createTestDatabase } from "../test/harness.ts";
-import { createWorld, json, type World } from "../test/world.ts";
+import { createWorld, items, json, type World } from "../test/world.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let w: World;
@@ -203,7 +203,7 @@ describe("dropping a link without a session", () => {
     const { owner, anonymous } = await setup();
     const token = await createLink(owner, w.home);
     await anonymous.post(`/drop/${token}`, { url: "https://dropped.example/page" });
-    expect(await json(await owner.get(`/workspaces/${w.home}/bookmarks`))).toEqual([]);
+    expect(await items(await owner.get(`/workspaces/${w.home}/bookmarks`))).toEqual([]);
   });
 
   it("keeps dropped links out of the search until a member approves them", async () => {
@@ -211,7 +211,7 @@ describe("dropping a link without a session", () => {
     const token = await createLink(owner, w.home);
     await anonymous.post(`/drop/${token}`, { url: "https://dropped.example/page", note: "zebra" });
     const search = async (q: string) =>
-      await json<unknown[]>(await owner.get(`/workspaces/${w.home}/bookmarks?q=${q}`));
+      await items<unknown>(await owner.get(`/workspaces/${w.home}/bookmarks?q=${q}`));
     for (const q of ["dropped", "zebra", "site:dropped.example"])
       expect(await search(q)).toEqual([]);
     const inboxPath = `/workspaces/${w.home}/inbox`;
@@ -263,7 +263,7 @@ describe("the inbox", () => {
     expect(approved.status).toBe(201);
     const { bookmarkId } = await json<{ bookmarkId: string }>(approved);
 
-    const list = await json<{ id: string; url: string; note: string | null; title: string }[]>(
+    const list = await items<{ id: string; url: string; note: string | null; title: string }>(
       await owner.get(`/workspaces/${w.home}/bookmarks`),
     );
     expect(list).toMatchObject([

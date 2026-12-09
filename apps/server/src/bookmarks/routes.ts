@@ -6,7 +6,10 @@
  */
 
 import {
+  BOOKMARKS_PAGE_SIZE,
+  categoryAndDescendants,
   fallbackBookmarkTitle,
+  INBOX,
   isEmptySearch,
   MAX_BOOKMARK_DESCRIPTION_LENGTH,
   MAX_BOOKMARK_NOTE_LENGTH,
@@ -22,8 +25,10 @@ import {
   parseBookmarkUrl,
   parseSearch,
   searchWords,
+  tagKey,
 } from "@cats-bookmarking/core";
-import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AiService } from "../ai/service.ts";
@@ -77,7 +82,18 @@ const bulkChange = z.object({
   addTags: tagNames.optional(),
   removeTags: tagNames.optional(),
 });
-const listQuery = z.object({ q: z.string().max(MAX_SEARCH_LENGTH).optional() });
+// `category` is an id or `none` (the inbox); `tag` is given once per tag and all must match.
+const listQuery = z.object({
+  q: z.string().max(MAX_SEARCH_LENGTH).optional(),
+  category: z.union([z.literal(INBOX), z.uuid()]).optional(),
+  tag: z
+    .union([z.string(), z.array(z.string())])
+    .transform((value) => (Array.isArray(value) ? value : [value]))
+    .pipe(z.array(z.string().max(MAX_TAG_NAME_LENGTH * 2)).max(20))
+    .optional(),
+  // Beyond the last page is an empty page, not an error.
+  page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+});
 const bulkDelete = z.object({ ids: bookmarkIds });
 // `title` can't be cleared: an empty one falls back to the address, as when saving.
 const updateBookmark = z.object({
@@ -151,6 +167,7 @@ export function bookmarkRoutes({
   ai: AiService;
   mw: ReturnType<typeof authMiddleware>;
 }) {
+  const other = alias(bookmarks, "other");
   const columns = {
     id: bookmarks.id,
     url: bookmarks.url,
@@ -169,8 +186,10 @@ export function bookmarkRoutes({
     createdByName: users.name,
     createdAt: bookmarks.createdAt,
     updatedAt: bookmarks.updatedAt,
-    // Counted over the workspace's rows only (the where clause comes first).
-    duplicate: sql<boolean>`(count(*) over (partition by ${bookmarks.normalizedUrl})) > 1`,
+    // Another bookmark of the collection with the same address, whatever the list is filtered by.
+    duplicate: sql<boolean>`exists (
+      select 1 from ${bookmarks} as "other" where ${other.workspaceId} = ${bookmarks.workspaceId}
+        and ${other.normalizedUrl} = ${bookmarks.normalizedUrl} and ${other.id} <> ${bookmarks.id})`,
   };
   const select = () =>
     db.select(columns).from(bookmarks).leftJoin(users, eq(users.id, bookmarks.createdBy));
@@ -211,17 +230,57 @@ export function bookmarkRoutes({
         requireWorkspaceRole("viewer"),
         queryParams(listQuery),
         async (c) => {
-          // `?q=` searches (best match first, then newest); without it: everything, newest first.
-          const search = parseSearch(c.req.valid("query").q ?? "");
+          // `?q=` searches (best match first, then newest); without it: newest first. Category and
+          // tags narrow it down. One page of BOOKMARKS_PAGE_SIZE comes out of the database.
+          const workspaceId = c.get("workspace").id;
+          const query = c.req.valid("query");
+          const search = parseSearch(query.q ?? "");
           const { conditions, rank } = isEmptySearch(search)
             ? { conditions: [], rank: undefined }
             : searchConditions(search);
-          const rows = await select()
-            .where(and(eq(bookmarks.workspaceId, c.get("workspace").id), ...conditions))
-            .orderBy(...(rank ? [desc(rank)] : []), desc(bookmarks.createdAt), desc(bookmarks.id));
-          return c.json(rows);
+          if (query.category === INBOX) conditions.push(isNull(bookmarks.categoryId));
+          else if (query.category) {
+            const all = await db
+              .select({ id: categories.id, parentId: categories.parentId, name: categories.name })
+              .from(categories)
+              .where(eq(categories.workspaceId, workspaceId));
+            // An id of another collection or a deleted one has no bookmarks here.
+            const ids = all.some((category) => category.id === query.category)
+              ? categoryAndDescendants(all, query.category)
+              : [];
+            conditions.push(inArray(bookmarks.categoryId, ids));
+          }
+          for (const tag of new Set((query.tag ?? []).map(tagKey))) {
+            conditions.push(hasTag((name) => sql`${name} = ${tag}`));
+          }
+          const where = and(eq(bookmarks.workspaceId, workspaceId), ...conditions);
+          const [items, [counted]] = await Promise.all([
+            select()
+              .where(where)
+              .orderBy(...(rank ? [desc(rank)] : []), desc(bookmarks.createdAt), desc(bookmarks.id))
+              .limit(BOOKMARKS_PAGE_SIZE)
+              .offset((query.page - 1) * BOOKMARKS_PAGE_SIZE),
+            db.select({ total: sql<number>`count(*)::int` }).from(bookmarks).where(where),
+          ]);
+          return c.json({
+            items,
+            total: counted?.total ?? 0,
+            page: query.page,
+            pageSize: BOOKMARKS_PAGE_SIZE,
+          });
         },
       )
+      // The numbers next to "All bookmarks" and "Unsorted" in the sidebar.
+      .get("/:workspaceId/bookmarks/counts", requireWorkspaceRole("viewer"), async (c) => {
+        const [row] = await db
+          .select({
+            all: sql<number>`count(*)::int`,
+            inbox: sql<number>`(count(*) filter (where ${bookmarks.categoryId} is null))::int`,
+          })
+          .from(bookmarks)
+          .where(eq(bookmarks.workspaceId, c.get("workspace").id));
+        return c.json({ all: row?.all ?? 0, inbox: row?.inbox ?? 0 });
+      })
       // Several bookmarks at once; all or nothing (an unknown id changes nothing).
       .post(
         "/:workspaceId/bookmarks/bulk",

@@ -1,7 +1,7 @@
 import { MAX_CATEGORY_DEPTH } from "@cats-bookmarking/core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDatabase } from "../test/harness.ts";
-import { createWorld, json, type World } from "../test/world.ts";
+import { createWorld, items, json, type World } from "../test/world.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let w: World;
@@ -47,7 +47,7 @@ async function bookmark(extra: Record<string, unknown> = {}, workspaceId = w.hom
   return json<Bookmark>(res);
 }
 const listBookmarks = async (workspaceId = w.home) =>
-  json<Bookmark[]>(await w.viewer.get(marks(workspaceId)));
+  items<Bookmark>(await w.viewer.get(marks(workspaceId)));
 
 describe("categories", () => {
   it("creates nested categories and counts their bookmarks", async () => {
@@ -268,7 +268,7 @@ describe("collections stay apart", () => {
     expect((await listBookmarks()).find((b) => b.id === mineTagged.id)?.tags).toEqual([
       "shared-name",
     ]);
-    expect(await json<Bookmark[]>(await w.owner.get(marks(w.other)))).toHaveLength(1);
+    expect(await items<Bookmark>(await w.owner.get(marks(w.other)))).toHaveLength(1);
 
     // The same tag name in two collections is two tags.
     expect(await json<Tag[]>(await w.owner.get(tagsPath(w.other)))).toMatchObject([

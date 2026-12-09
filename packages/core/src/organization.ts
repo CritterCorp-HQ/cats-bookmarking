@@ -139,31 +139,3 @@ export function moveProblem(
 
 /** The inbox: bookmarks in no category. Used as the filter value for "unsorted". */
 export const INBOX = "none";
-
-export interface BookmarkFilter {
-  /** A category id (its subcategories count too), {@link INBOX}, or unset for everything. */
-  category?: string | undefined;
-  /** A bookmark needs all of these tags. Case-insensitive. */
-  tags?: readonly string[] | undefined;
-}
-
-/** Keeps the bookmarks in the filter's category (and below) that carry all its tags. */
-export function filterBookmarks<T extends { categoryId: string | null; tags: readonly string[] }>(
-  bookmarks: readonly T[],
-  categories: readonly CategoryLike[],
-  filter: BookmarkFilter,
-): T[] {
-  const inCategory =
-    filter.category === undefined
-      ? undefined
-      : filter.category === INBOX
-        ? new Set<string | null>([null])
-        : new Set<string | null>(categoryAndDescendants(categories, filter.category));
-  const wanted = (filter.tags ?? []).map(tagKey);
-  return bookmarks.filter((bookmark) => {
-    if (inCategory && !inCategory.has(bookmark.categoryId)) return false;
-    if (wanted.length === 0) return true;
-    const have = new Set(bookmark.tags.map(tagKey));
-    return wanted.every((key) => have.has(key));
-  });
-}

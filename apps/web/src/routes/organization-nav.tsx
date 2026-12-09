@@ -9,8 +9,8 @@ import { useTranslation } from "react-i18next";
 import {
   type CategoryEntry,
   categoryTree,
+  useBookmarkCounts,
   useBookmarkFilter,
-  useBookmarks,
   useCategories,
   useTags,
 } from "./organization.ts";
@@ -49,12 +49,11 @@ export function OrganizationNav({
 }) {
   const { t } = useTranslation();
   const { filter } = useBookmarkFilter();
-  const bookmarks = useBookmarks();
+  const counts = useBookmarkCounts();
   const categories = useCategories();
   const tags = useTags();
   const [managing, setManaging] = useState<"categories" | "tags" | null>(null);
 
-  const list = bookmarks.data ?? [];
   const tree = categoryTree(categories.data ?? []);
   const sortedTags = [...(tags.data ?? [])].sort((a, b) => compareNames(a.name, b.name));
   const activeTags = new Set(filter.tags.map(tagKey));
@@ -131,17 +130,14 @@ export function OrganizationNav({
       <Box>
         {link(
           "all",
-          <Labeled name={t("organization.all")} count={bookmarks.data ? list.length : undefined} />,
+          <Labeled name={t("organization.all")} count={counts.data?.all} />,
           <IconStack2 size={16} stroke={1.5} />,
           withTags(),
           filter.category === undefined,
         )}
         {link(
           "inbox",
-          <Labeled
-            name={t("organization.inbox")}
-            count={bookmarks.data ? list.filter((b) => b.categoryId === null).length : undefined}
-          />,
+          <Labeled name={t("organization.inbox")} count={counts.data?.inbox} />,
           <IconInbox size={16} stroke={1.5} />,
           withTags(INBOX),
           filter.category === INBOX,
