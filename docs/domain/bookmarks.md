@@ -54,19 +54,35 @@ fills title, description, icon and preview image ([ADR 0104](../adr/0104-page-me
 
 Under `/api/workspaces/:workspaceId/bookmarks` (`apps/server/src/bookmarks/routes.ts`):
 
-| Request                     | Role   | Does                                                                                                             |
-| --------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------- |
-| `GET /`                     | viewer | All bookmarks, newest first, each with `createdByName` and `duplicate`. `?q=` searches, see [search](search.md). |
-| `POST /`                    | editor | `{ url, title?, description?, note?, categoryId?, tags? }` → 201.                                                |
-| `PATCH /:bookmarkId`        | editor | Any of the above plus `categoryId`, `tags`. A blank `title` is ignored.                                          |
-| `POST /:bookmarkId/refresh` | editor | Reads the page again → 202 with the bookmark (`metadataStatus: pending`).                                        |
+| Request                     | Role   | Does                                                                                                         |
+| --------------------------- | ------ | ------------------------------------------------------------------------------------------------------------ |
+| `GET /`                     | viewer | One page of bookmarks, newest first, see [Pagination](#pagination). `?q=` searches, see [search](search.md). |
+| `GET /counts`               | viewer | `{ all, inbox }`: the collection's bookmarks in total and without a category.                                |
+| `POST /`                    | editor | `{ url, title?, description?, note?, categoryId?, tags? }` → 201.                                            |
+| `PATCH /:bookmarkId`        | editor | Any of the above plus `categoryId`, `tags`. A blank `title` is ignored.                                      |
+| `POST /:bookmarkId/refresh` | editor | Reads the page again → 202 with the bookmark (`metadataStatus: pending`).                                    |
 
 AI runs on bookmarks (`POST /ai/run`) are in [ai](ai.md#api).
 | `DELETE /:bookmarkId` | editor | 204. |
 
 A bookmark id of another collection is a 404, like one that doesn't exist. Bulk move, tag and
-delete are in [organization](organization.md#api). The list is not paginated; a search returns all
-matches.
+delete are in [organization](organization.md#api).
+
+## Pagination
+
+The list is paginated by the server: a page is always **24** bookmarks (`BOOKMARKS_PAGE_SIZE` in
+`packages/core`), and only those are read from the database.
+
+`GET /?page=<n>&q=&category=&tag=` answers `{ items, total, page, pageSize }`. `page` starts at 1
+(default); a page beyond the last one is empty (`items: []`, `total` still right), a `page` that is
+no positive whole number is a 400. `q`, `category` (an id, with its subcategories, or `none`) and
+`tag` (once per tag, all must match) narrow the list **before** it is cut, so every list in the UI
+(everything, Unsorted, a category, a tag, a search) pages the same way. `duplicate` always looks at
+the whole collection, not just the filtered list.
+
+In the UI the page is in the address (`?page=2`, only from 2 on), a Mantine pager sits below the
+list when there is more than one page, and changing the filter or the query returns to page 1. If a
+page empties (its last bookmark was moved or deleted) the view jumps to the last page that exists.
 
 ## Screen
 

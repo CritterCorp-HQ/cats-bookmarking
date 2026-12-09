@@ -1,5 +1,4 @@
 import {
-  filterBookmarks,
   INBOX,
   MAX_BOOKMARK_DESCRIPTION_LENGTH,
   MAX_BOOKMARK_NOTE_LENGTH,
@@ -20,6 +19,7 @@ import {
   Group,
   Image,
   Modal,
+  Pagination,
   Select,
   Stack,
   TagsInput,
@@ -52,7 +52,6 @@ import {
   categoryOptions,
   invalidateOrganization,
   useBookmarkFilter,
-  useBookmarkSearch,
   useBookmarks,
   useCategories,
   useTags,
@@ -80,8 +79,6 @@ export function BookmarksPage() {
   const canEdit = workspace?.role !== "viewer";
   const { filter, set: setFilter } = useBookmarkFilter();
 
-  const bookmarks = useBookmarks();
-  const searchResults = useBookmarkSearch(filter.q);
   const categories = useCategories();
   const tags = useTags();
   const categoryNames = new Map((categories.data ?? []).map((c) => [c.id, c.name]));
@@ -90,6 +87,29 @@ export function BookmarksPage() {
     filter.category === INBOX || (filter.category && categoryNames.has(filter.category))
       ? filter.category
       : undefined;
+
+  // One page of what matches, cut by the server. A category must be known before it is asked for.
+  const bookmarks = useBookmarks(
+    { category: filterCategory, tags: filter.tags, q: filter.q, page: filter.page },
+    { enabled: !filter.category || categories.isSuccess },
+  );
+  const total = bookmarks.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / (bookmarks.data?.pageSize ?? 1)));
+  const page = filter.page ?? 1;
+  const goToPage = (next: number) => {
+    setFilter({ category: filter.category, tags: filter.tags, q: filter.q, page: next });
+    window.scrollTo({ top: 0 });
+  };
+  // A page that no longer exists (the last bookmark on it was moved or deleted): the last one.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the data decides
+  useEffect(() => {
+    if (bookmarks.isSuccess && !bookmarks.isPlaceholderData && page > pages) {
+      setFilter(
+        { category: filter.category, tags: filter.tags, q: filter.q, page: pages },
+        { replace: true },
+      );
+    }
+  }, [bookmarks.data, bookmarks.isPlaceholderData, pages]);
 
   // What is typed is applied to the address (and so to the request) after a short pause.
   const searchInput = useRef<HTMLInputElement>(null);
@@ -134,11 +154,7 @@ export function BookmarksPage() {
 
   if (!workspace) return null;
   const searching = !!filter.q;
-  const all = searching ? (searchResults.data ?? []) : (bookmarks.data ?? []);
-  const list = filterBookmarks(all, categories.data ?? [], {
-    category: filterCategory,
-    tags: filter.tags,
-  });
+  const list = bookmarks.data?.items ?? [];
   const filtered = filterCategory !== undefined || filter.tags.length > 0;
   const shown = new Set(list.map((b) => b.id));
   // Only what is still on screen can be acted on.
@@ -305,18 +321,19 @@ export function BookmarksPage() {
         />
       )}
 
-      {bookmarks.isError && <Alert color="red">{t("bookmarks.loadFailed")}</Alert>}
-      {searchResults.isError && searching && (
-        <Alert color="red">{t("bookmarks.searchFailed")}</Alert>
+      {bookmarks.isError && (
+        <Alert color="red">
+          {searching ? t("bookmarks.searchFailed") : t("bookmarks.loadFailed")}
+        </Alert>
       )}
-      {bookmarks.isSuccess && !searching && all.length === 0 && (
-        <Text c="dimmed">{canEdit ? t("bookmarks.empty") : t("bookmarks.emptyViewer")}</Text>
-      )}
-      {searching && searchResults.isSuccess && all.length === 0 && (
+      {bookmarks.isSuccess && total === 0 && searching && (
         <Text c="dimmed">{t("bookmarks.searchNoResults", { query: filter.q })}</Text>
       )}
-      {all.length > 0 && list.length === 0 && (
+      {bookmarks.isSuccess && total === 0 && !searching && filtered && (
         <Text c="dimmed">{t("organization.nothingMatches")}</Text>
+      )}
+      {bookmarks.isSuccess && total === 0 && !searching && !filtered && (
+        <Text c="dimmed">{canEdit ? t("bookmarks.empty") : t("bookmarks.emptyViewer")}</Text>
       )}
       <Stack gap="xs">
         {list.map((bookmark) => (
@@ -339,6 +356,19 @@ export function BookmarksPage() {
           />
         ))}
       </Stack>
+
+      {pages > 1 && (
+        <Pagination
+          total={pages}
+          value={page}
+          onChange={goToPage}
+          withEdges
+          getControlProps={(control) => ({ "aria-label": t(`bookmarks.page.${control}`) })}
+          getItemProps={(item) => ({ "aria-label": t("bookmarks.page.item", { page: item }) })}
+          aria-label={t("bookmarks.page.label", { page, pages })}
+          mx="auto"
+        />
+      )}
 
       {editing && (
         <EditBookmarkModal

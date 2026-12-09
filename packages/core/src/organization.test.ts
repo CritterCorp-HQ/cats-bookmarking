@@ -3,8 +3,6 @@ import {
   buildCategoryTree,
   categoryAndDescendants,
   categoryDepth,
-  filterBookmarks,
-  INBOX,
   MAX_CATEGORY_DEPTH,
   moveProblem,
   normalizeCategoryName,
@@ -67,31 +65,5 @@ describe("moveProblem", () => {
     expect(moveProblem(list, null, `n${MAX_CATEGORY_DEPTH - 1}`)).toBeNull();
     expect(moveProblem(list, "x", `n${MAX_CATEGORY_DEPTH - 1}`)).toBe("too_deep");
     expect(moveProblem(list, "y", `n${MAX_CATEGORY_DEPTH - 1}`)).toBeNull();
-  });
-});
-
-describe("filterBookmarks", () => {
-  const categories = [c("a", null), c("b", "a"), c("z", null)];
-  const marks = [
-    { id: 1, categoryId: "a", tags: ["Soup"] },
-    { id: 2, categoryId: "b", tags: ["soup", "quick"] },
-    { id: 3, categoryId: null, tags: ["soup"] },
-    { id: 4, categoryId: "z", tags: [] },
-  ];
-  const ids = (filter: Parameters<typeof filterBookmarks>[2]) =>
-    filterBookmarks(marks, categories, filter).map((m) => m.id);
-
-  it("shows a category with everything below it, or only the inbox", () => {
-    expect(ids({})).toEqual([1, 2, 3, 4]);
-    expect(ids({ category: "a" })).toEqual([1, 2]);
-    expect(ids({ category: "b" })).toEqual([2]);
-    expect(ids({ category: INBOX })).toEqual([3]);
-  });
-
-  it("requires all tags, ignoring case, and combines with the category", () => {
-    expect(ids({ tags: ["SOUP"] })).toEqual([1, 2, 3]);
-    expect(ids({ tags: ["soup", "quick"] })).toEqual([2]);
-    expect(ids({ category: "a", tags: ["soup"] })).toEqual([1, 2]);
-    expect(ids({ category: "z", tags: ["soup"] })).toEqual([]);
   });
 });

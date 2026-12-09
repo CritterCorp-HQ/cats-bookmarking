@@ -1,7 +1,7 @@
 import { MAX_IMPORT_URLS } from "@cats-bookmarking/core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDatabase } from "../test/harness.ts";
-import { createWorld, json, type World } from "../test/world.ts";
+import { createWorld, items, json, type World } from "../test/world.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let w: World;
@@ -30,7 +30,7 @@ interface Bookmark {
 
 const importPath = (workspaceId: string) => `/workspaces/${workspaceId}/import/urls`;
 const list = async (workspaceId: string) =>
-  json<Bookmark[]>(await w.owner.get(`/workspaces/${workspaceId}/bookmarks`));
+  items<Bookmark>(await w.owner.get(`/workspaces/${workspaceId}/bookmarks`));
 
 describe("importing a list of URLs", () => {
   it("saves every URL, separated by line breaks, blanks or tabs, into Unsorted", async () => {

@@ -74,6 +74,82 @@ export function addDays(date: string, days: number): string {
 }
 
 const MAIN_BOOKMARKS: DemoBookmark[] = [
+  // The oldest ones: enough bookmarks for a second page of the list (24 per page).
+  {
+    url: "https://docs.docker.com/get-started",
+    title: "Docker: Get started",
+    tags: ["Linux"],
+  },
+  {
+    url: "https://www.sqlite.org/docs.html",
+    title: "SQLite Documentation",
+    tags: ["Referenz"],
+  },
+  {
+    url: "https://htmx.org/docs",
+    title: "htmx Documentation",
+    tags: ["Referenz"],
+  },
+  {
+    url: "https://www.rust-lang.org/learn",
+    title: "Learn Rust",
+    tags: ["Referenz"],
+  },
+  {
+    url: "https://go.dev/doc",
+    title: "Go Documentation",
+    tags: ["Referenz"],
+  },
+  {
+    url: "https://developer.mozilla.org/en-US/docs/Web/CSS",
+    title: "MDN: CSS",
+    tags: ["Referenz"],
+  },
+  {
+    url: "https://www.postgresql.org/docs/current/textsearch.html",
+    title: "PostgreSQL: Volltextsuche",
+    tags: ["Referenz"],
+  },
+  {
+    url: "https://react.dev/learn",
+    title: "React: Learn",
+    tags: ["Referenz"],
+  },
+  {
+    url: "https://www.typescriptlang.org/docs",
+    title: "TypeScript Documentation",
+    tags: ["Referenz"],
+  },
+  {
+    url: "https://nodejs.org/en/learn",
+    title: "Node.js Learn",
+    tags: ["Referenz"],
+  },
+  {
+    url: "https://wiki.archlinux.org",
+    title: "Arch Wiki",
+    tags: ["Referenz"],
+  },
+  {
+    url: "https://www.kernel.org",
+    title: "The Linux Kernel Archives",
+    tags: ["Linux"],
+  },
+  {
+    url: "https://git-scm.com/book",
+    title: "Pro Git",
+    tags: ["Referenz"],
+  },
+  {
+    url: "https://www.gnu.org/software/bash/manual",
+    title: "Bash Reference Manual",
+    tags: ["Linux"],
+  },
+  {
+    url: "https://vitejs.dev/guide",
+    title: "Vite: Guide",
+    tags: ["Referenz"],
+  },
   {
     url: "https://www.seriouseats.com/the-food-labs-best-chocolate-chip-cookies",
     title: "The Food Lab's Chocolate Chip Cookies",

@@ -7,6 +7,8 @@ import type { createTestDatabase, TestClient } from "./harness.ts";
 import { createTestApp } from "./harness.ts";
 
 export const json = async <T = Record<string, unknown>>(res: Response) => (await res.json()) as T;
+/** The bookmarks of a list response (one page of it). */
+export const items = async <T>(res: Response) => (await json<{ items: T[] }>(res)).items;
 
 export async function createWorld(
   database: Awaited<ReturnType<typeof createTestDatabase>>,

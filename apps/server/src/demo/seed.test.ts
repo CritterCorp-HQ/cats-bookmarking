@@ -44,12 +44,13 @@ describe("seedDemo", () => {
     ).json()) as unknown[];
     expect(invitations).toHaveLength(1);
 
-    const bookmarks = (await (await owner.get(`/workspaces/${main.id}/bookmarks`)).json()) as {
-      title: string;
-      createdByName: string;
-      duplicate: boolean;
-    }[];
-    expect(bookmarks).toHaveLength(dataset.main.bookmarks.length);
+    const { items: bookmarks, total } = (await (
+      await owner.get(`/workspaces/${main.id}/bookmarks`)
+    ).json()) as {
+      items: { title: string; createdByName: string; duplicate: boolean }[];
+      total: number;
+    };
+    expect(total).toBe(dataset.main.bookmarks.length);
     expect(bookmarks[0]?.title).toBe("tagesschau.de");
     expect(bookmarks[0]?.createdByName).toBe(dataset.partner.name);
     expect(bookmarks.filter((b) => b.duplicate).length).toBeGreaterThan(0);

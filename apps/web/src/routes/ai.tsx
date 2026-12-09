@@ -48,6 +48,7 @@ import { api } from "../api.ts";
 import { useFormat } from "../i18n/format.ts";
 import {
   type Bookmark,
+  bookmarkListKey,
   bookmarksKey,
   categoryOptions,
   invalidateOrganization,
@@ -61,8 +62,11 @@ const suggestionsKey = (workspaceId: string) => ["workspaces", workspaceId, "ai"
 
 /** Whether bookmarks of the collection wait for page metadata or an AI run. */
 export function anythingPending(queryClient: QueryClient, workspaceId: string) {
-  const list = queryClient.getQueryData<Bookmark[]>(bookmarksKey(workspaceId));
-  return !!list?.some((b) => b.aiStatus === "pending" || b.metadataStatus === "pending");
+  return queryClient
+    .getQueriesData<{ items: Bookmark[] }>({ queryKey: bookmarkListKey(workspaceId) })
+    .some(([, page]) =>
+      page?.items.some((b) => b.aiStatus === "pending" || b.metadataStatus === "pending"),
+    );
 }
 
 /** `{ active, suggestions }` for editors and owners; `undefined` for viewers. */
