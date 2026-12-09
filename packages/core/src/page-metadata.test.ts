@@ -87,3 +87,31 @@ describe("pageTextExcerpt", () => {
     expect(pageTextExcerpt("<p>Just this</p>", 100)).toBe("Just this");
   });
 });
+
+describe("pathological input", () => {
+  const MiB = 1024 * 1024;
+  const patterns = ["<meta ", "<!--", "<title>", "<script>", "<link ", "<svg>", '<meta content="'];
+  const inputs = [
+    ...patterns.map((pattern) => pattern.repeat(Math.ceil(MiB / pattern.length))),
+    patterns.join("").repeat(Math.ceil(MiB / patterns.join("").length)),
+  ];
+
+  it.each(inputs.map((input) => [input.slice(0, 24), input]))(
+    "parses 1 MiB of %j in linear time",
+    (_label, input) => {
+      for (const run of [
+        () => parsePageMetadata(input as string, base),
+        () => pageTextExcerpt(input as string, 1000),
+      ]) {
+        const started = performance.now();
+        run();
+        expect(performance.now() - started).toBeLessThan(500);
+      }
+    },
+  );
+
+  it("still finds the head's metadata before an unclosed tag", () => {
+    const html = `<head><title>Ok</title><meta name="description" content="d"><meta `;
+    expect(parsePageMetadata(html, base)).toMatchObject({ title: "Ok", description: "d" });
+  });
+});
