@@ -54,7 +54,7 @@ R2 in the [vision](../vision.md), [ADR 0109](../adr/0109-bookmarklet-opens-a-sav
   model. **Discarding** deletes the entry. Viewers don't see the inbox.
 - The inbox holds dropped links only. Bookmarks saved in the app or with the bookmarklet
   go straight into the list, "Unsorted" if no category is chosen
-  ([organization](organization.md)). This differs from the proposal in issue #5.
+  ([organization](organization.md)). This differs from the proposal in CAT-3.
 
 ## API
 

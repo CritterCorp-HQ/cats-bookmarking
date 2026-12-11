@@ -9,7 +9,7 @@ Sorting saved links is the work that piles up ([principle 6](../vision.md): savi
 sorting can wait). A language model can do most of it: tags, a category, a readable description.
 The [vision](../vision.md) listed "AI tagging or summaries" as a non-goal, mostly because Karakeep's
 AI needs extra services and sends data without much say. CATS must stay light (principle 5), and
-no data may leave the server unless the collection's owners decide so. Issue #17 made the decision.
+no data may leave the server unless the collection's owners decide so. CAT-9 made the decision.
 
 ## Decision
 
