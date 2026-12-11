@@ -14,7 +14,7 @@ engine and AI tagging) or not self-hosted (Raindrop.io). CATS is one container p
 It is private by default and can be shared with a household or a small team through collections
 with roles and invitations. More in [docs/vision.md](docs/vision.md).
 
-**Status:** planned work and bugs live in the [issue tracker](https://github.com/Frdnspnzr/cats-bookmarking/issues);
+**Status:** planned work and bugs live as work items in Leeroy (the app's area, see `CLAUDE.md`);
 how we work: [development.md](docs/development.md#workflow).
 
 ## Quick start (Docker)
