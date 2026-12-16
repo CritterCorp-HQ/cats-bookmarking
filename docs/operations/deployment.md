@@ -6,7 +6,7 @@ serves the web app and the API. It needs PostgreSQL.
 ## Images
 
 Built by GitHub Actions ([`ci.yml`](../../.github/workflows/ci.yml)) for `linux/amd64` and
-`linux/arm64` and pushed to `ghcr.io/frdnspnzr/cats-bookmarking`:
+`linux/arm64` and pushed to `ghcr.io/crittercorp-hq/cats-bookmarking`:
 
 | Tag            | Contents                                                 |
 | -------------- | -------------------------------------------------------- |
@@ -22,7 +22,7 @@ Releases are cut by hand ([releasing.md](releasing.md), [ADR 0018](../adr/0018-r
 > **Before the first release** only `edge` and `sha-<commit>` exist: `latest`, `beta` and the
 > version tags are pushed by the release workflow. Until then, `compose.yaml`'s default image
 > can't be pulled. Cut the first release, or set
-> `CATS_BOOKMARKING_IMAGE=ghcr.io/frdnspnzr/cats-bookmarking:edge` in `.env`.
+> `CATS_BOOKMARKING_IMAGE=ghcr.io/crittercorp-hq/cats-bookmarking:edge` in `.env`.
 
 The UI and `/api/health` show the running version (`v1.2.3` or `main@<commit>`).
 
@@ -34,7 +34,7 @@ The repository is private, so the images are too. Log in on the server once:
 ```sh
 # GitHub → Settings → Developer settings → Personal access tokens (classic),
 # scope "read:packages" only
-echo <token> | docker login ghcr.io -u Frdnspnzr --password-stdin
+echo <token> | docker login ghcr.io -u <github-user> --password-stdin
 ```
 
 ## Install
@@ -176,7 +176,7 @@ Requirement: only images built by this repository's release workflow can be inst
 [cosign](https://github.com/sigstore/cosign) and, after every pull and **before anything is run
 from the new image** (even the hourly check starts a short-lived container of it), checks that the
 image's digest carries a keyless signature from `ci.yml` (or `release.yml`) of
-`Frdnspnzr/cats-bookmarking` on `main` or a release tag, issued for GitHub's OIDC token. Without it,
+`CritterCorp-HQ/cats-bookmarking` on `main` or a release tag, issued for GitHub's OIDC token. Without it,
 the update is refused: the System page shows a red message with the reason, nothing is backed up,
 changed or restarted, and the local tag goes back to the running image.
 
@@ -249,7 +249,7 @@ version from the command line, set `CATS_BOOKMARKING_IMAGE` (a pinned tag, or a 
 Migrations only go forward, so rolling back means old image **and** old database:
 
 ```sh
-# 1. pin the previous version in .env, e.g. CATS_BOOKMARKING_IMAGE=ghcr.io/frdnspnzr/cats-bookmarking:1.2.0
+# 1. pin the previous version in .env, e.g. CATS_BOOKMARKING_IMAGE=ghcr.io/crittercorp-hq/cats-bookmarking:1.2.0
 #    (the update log names the previous image)
 # 2. restore the backup taken before the update
 docker compose stop app
@@ -257,6 +257,27 @@ gunzip -c data/backups/<backup>.sql.gz | docker compose exec -T db \
   sh -c 'dropdb -U app app && createdb -U app app && psql -q -U app -d app'
 docker compose up -d
 ```
+
+### Moving to `ghcr.io/crittercorp-hq` (once)
+
+The repository moved from `Frdnspnzr` to the `CritterCorp-HQ` organization. Images are published
+under `ghcr.io/crittercorp-hq/cats-bookmarking` from then on, and the updater only accepts images signed
+by the workflows of `CritterCorp-HQ/cats-bookmarking`. An installation still running an image from
+`ghcr.io/frdnspnzr/cats-bookmarking` can't follow that by itself: it looks for updates under the old
+name and its updater only knows the old signing identity. Switch it once by hand:
+
+```sh
+cd /opt/cats-bookmarking
+# 1. back up first (see Backups below)
+# 2. point .env at the new name, keeping the tag (channel or pinned version)
+sed -i 's#ghcr.io/frdnspnzr/#ghcr.io/crittercorp-hq/#' .env
+# 3. pull and start app and updater from the new name; migrations run on start
+docker compose pull && docker compose up -d
+```
+
+If `.env` doesn't set `CATS_BOOKMARKING_IMAGE`, the new `compose.yaml` already has the new name. The
+tag has to exist under the new name: `edge` and `sha-<commit>` from the first build on `main`,
+`latest` and `beta` from the first release after the move. From then on updates work as before.
 
 ## Configuration
 
