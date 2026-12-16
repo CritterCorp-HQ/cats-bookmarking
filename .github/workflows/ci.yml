@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/frdnspnzr/cats-bookmarking
+  IMAGE: ghcr.io/crittercorp-hq/cats-bookmarking
 
 # Every job runs on GitHub-hosted runners unless the repository variable RUNS_ON names others,
 # as JSON: `["self-hosted", "Linux", "X64"]` (docs/development.md#ci).

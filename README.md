@@ -14,12 +14,12 @@ engine and AI tagging) or not self-hosted (Raindrop.io). CATS is one container p
 It is private by default and can be shared with a household or a small team through collections
 with roles and invitations. More in [docs/vision.md](docs/vision.md).
 
-**Status:** planned work and bugs live in the [issue tracker](https://github.com/Frdnspnzr/cats-bookmarking/issues);
+**Status:** planned work and bugs live in the [issue tracker](https://github.com/CritterCorp-HQ/cats-bookmarking/issues);
 how we work: [development.md](docs/development.md#workflow).
 
 ## Quick start (Docker)
 
-Images are published to `ghcr.io/frdnspnzr/cats-bookmarking`: `latest` (stable releases), `beta`,
+Images are published to `ghcr.io/crittercorp-hq/cats-bookmarking`: `latest` (stable releases), `beta`,
 `edge` (every commit on `main`). Pick the channel on the System page. Every image is signed by CI
 (Sigstore), and the updater only installs signed ones.
 

@@ -55,7 +55,7 @@ pnpm comes via Corepack (`corepack pnpm …` if the global pnpm is a different v
 
 ### Issue tracker
 
-Issues live in GitHub Issues (`Frdnspnzr/cats-bookmarking`, via `gh`); labels follow the `type:`/`topic:`/`priority:` scheme above. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues (`CritterCorp-HQ/cats-bookmarking`, via `gh`); labels follow the `type:`/`topic:`/`priority:` scheme above. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 

@@ -56,7 +56,7 @@ export type Resolve = (hostname: string) => Promise<string[]>;
 
 const HTML = /^(text\/html|application\/xhtml\+xml)\b/i;
 const USER_AGENT =
-  "CATS-bookmarking/1 (link preview; +https://github.com/Frdnspnzr/cats-bookmarking)";
+  "CATS-bookmarking/1 (link preview; +https://github.com/CritterCorp-HQ/cats-bookmarking)";
 
 async function assertPublic(url: URL, resolve: Resolve) {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
