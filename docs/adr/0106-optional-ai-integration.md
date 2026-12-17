@@ -19,10 +19,8 @@ no data may leave the server unless the collection's owners decide so. Issue #17
 - **OpenAI-compatible chat completions only** (`POST {baseUrl}/chat/completions`,
   `response_format: { type: "json_object" }`). That covers hosted providers (OpenAI, OpenRouter, …)
   and self-hosted ones (Ollama, LM Studio, vLLM). CATS starts no service of its own.
-- **The endpoint may be private or loopback.** This is a deliberate deviation from
-  [ADR 0104](0104-page-metadata-fetch.md): local models are a main use case, and only owners set the
-  URL (members can't make the server call an address of their choice). Redirects are not followed,
-  so the key never goes to another host.
+- [ADR 0110](0110-outbound-policy.md) governs endpoints on save and on every call. Private
+  models need instance-wide approval. Queries, fragments and redirects are refused.
 - **The key is write-only:** sealed with `SecretBox` (key derived from `APP_SECRET`), never returned
   by the API. If `APP_SECRET` changes, runs fail with "please enter it again".
 - **What goes to the provider, per link:** URL, title, the page's description, a plain-text excerpt
@@ -57,8 +55,8 @@ no data may leave the server unless the collection's owners decide so. Issue #17
   the control of people for anything that restructures the collection.
 - Page content of every link reaches the chosen provider. The settings say so, and a local model
   keeps it on the owners' own hardware.
-- An owner can point the server at any address, including internal services. That is a trust
-  decision in favour of owners; members can't.
+- Any account can own a collection. Only the instance owner can permit internal destinations,
+  and these permissions apply to all collections.
 - `description_edited` became `description_source` (`page` / `ai` / `user`); the page fetch now only
   replaces a description that came from the page, so "read page again" also keeps the AI's.
 - A manual run on many links fetches each page again; the metadata queue (three at a time) paces it.

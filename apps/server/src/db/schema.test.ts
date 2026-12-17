@@ -15,6 +15,7 @@ const OUTSIDE_WORKSPACES = new Set([
   "verifications",
   "two_factors",
   "sign_in_attempts",
+  "outbound_policy", // Instance owner controls outbound access across collections (ADR 0110).
   "workspaces",
 ]);
 

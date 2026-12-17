@@ -157,3 +157,17 @@ describe("fetchPageMetadata", () => {
     expect(await reasonOf(result)).toBe("network");
   });
 });
+
+it("reads allowed intranet metadata but blocks mixed answers outside the range", async () => {
+  const options = {
+    url: "http://wiki",
+    fetch: async () => html("<title>Wiki</title>"),
+    entries: async () => ["10.0.0.0/8"],
+  };
+  expect(await fetchPageMetadata({ ...options, resolve: async () => ["10.1.2.3"] })).toMatchObject({
+    title: "Wiki",
+  });
+  expect(
+    await reasonOf(fetchPageMetadata({ ...options, resolve: async () => ["10.1.2.3", "::1"] })),
+  ).toBe("blocked_address");
+});

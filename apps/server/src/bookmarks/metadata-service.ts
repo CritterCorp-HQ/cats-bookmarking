@@ -9,6 +9,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Database } from "../db/client.ts";
 import { bookmarks } from "../db/schema.ts";
+import { allowedEntries } from "../system/outbound.ts";
 import { type FetchLimits, fetchPageMetadata, type Resolve } from "./page-fetcher.ts";
 
 /** The outcome of a fetch for a bookmark that waits for an AI run. */
@@ -54,6 +55,7 @@ export function createMetadataService({
     try {
       result = await fetchPageMetadata({
         url: row.url,
+        entries: () => allowedEntries(db),
         fetch,
         resolve,
         ...(limits && { limits }),

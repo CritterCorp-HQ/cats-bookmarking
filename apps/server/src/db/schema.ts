@@ -426,3 +426,9 @@ export const aiDismissals = pgTable(
     uniqueIndex("ai_dismissals_name_key").on(t.workspaceId, sql`lower(${t.newName})`),
   ],
 );
+
+// Singleton policy for all collections (ADR 0110).
+export const outboundPolicy = pgTable("outbound_policy", {
+  id: text("id").primaryKey(),
+  entries: text("entries").array().notNull(),
+});

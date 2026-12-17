@@ -13,6 +13,7 @@ import {
   SegmentedControl,
   Stack,
   Text,
+  Textarea,
   Title,
   Typography,
 } from "@mantine/core";
@@ -125,6 +126,7 @@ export function SystemPage() {
             onChannel={(value) => channel.mutate(value)}
           />
         )}
+        <OutboundPolicy />
       </Stack>
     </Container>
   );
@@ -543,4 +545,76 @@ function StateBadge({ status }: { status: UpdaterStatus }) {
 
 function isBusy(status: UpdaterStatus) {
   return status.state === "checking" || status.state === "updating";
+}
+
+function OutboundPolicy() {
+  const { t } = useTranslation();
+  const cache = useQueryClient();
+  const queryKey = ["admin", "outbound"];
+  const [draft, setDraft] = useState<string | null>(null);
+  const policy = useQuery({
+    queryKey,
+    queryFn: async () => {
+      const res = await api.admin.outbound.$get();
+      if (!res.ok) throw new Error();
+      return res.json();
+    },
+  });
+  const save = useMutation({
+    mutationFn: async (entries: string[]) => {
+      const res = await api.admin.outbound.$put({ json: { entries } });
+      if (!res.ok) throw new Error();
+      return res.json();
+    },
+    onSuccess: (data) => {
+      cache.setQueryData(queryKey, data);
+      setDraft(null);
+    },
+  });
+  return (
+    <Card withBorder>
+      <Stack>
+        <Title order={3}>{t("system.outboundTitle")}</Title>
+        {policy.isError ? (
+          <Alert color="red">{t("system.outboundLoadError")}</Alert>
+        ) : !policy.data ? (
+          <Loader />
+        ) : (
+          <>
+            <Textarea
+              autosize
+              minRows={3}
+              maxRows={10}
+              aria-label={t("system.outboundTitle")}
+              description={t("system.outboundHint")}
+              value={draft ?? policy.data.entries.join("\n")}
+              disabled={save.isPending}
+              onChange={(event) => {
+                setDraft(event.currentTarget.value);
+                save.reset();
+              }}
+            />
+            {save.isError && <Alert color="red">{t("system.outboundError")}</Alert>}
+            <Group>
+              <Button
+                disabled={draft === null}
+                loading={save.isPending}
+                onClick={() =>
+                  save.mutate(
+                    (draft ?? "")
+                      .split("\n")
+                      .map((line) => line.trim())
+                      .filter(Boolean),
+                  )
+                }
+              >
+                {t("system.outboundSave")}
+              </Button>
+              {save.isSuccess && <Text role="status">{t("system.outboundSaved")}</Text>}
+            </Group>
+          </>
+        )}
+      </Stack>
+    </Card>
+  );
 }

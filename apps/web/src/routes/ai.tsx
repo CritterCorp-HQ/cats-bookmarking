@@ -257,6 +257,12 @@ export function AiSettings() {
           ...(removeApiKey ? { apiKey: null } : apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
         },
       });
+      if (res.status === 400) {
+        const body = await res.json();
+        const error = "error" in body ? body.error : null;
+        if (error === "blocked_address") throw new Error(t("ai.settings.blockedAddress"));
+        if (error === "unresolvable") throw new Error(t("ai.settings.unresolvable"));
+      }
       if (!res.ok) throw new Error(t("ai.settings.saveFailed"));
       return res.json();
     },

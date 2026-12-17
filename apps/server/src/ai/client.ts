@@ -2,11 +2,11 @@
  * A minimal client for OpenAI-compatible chat completion APIs (OpenAI, Ollama, LM Studio, vLLM,
  * OpenRouter, …), ADR 0106. `fetch` is injected, so it is tested without network.
  *
- * Unlike the page fetch (ADR 0104) the address may be private or loopback: a local model is a main
- * use case, and only a collection's owners set it. Redirects are not followed, so the API key never
- * goes to another host.
+ * Internal models require instance approval (ADR 0110).
  */
+
 import type { AiMessage } from "@cats-bookmarking/core";
+import { DestinationError, guardedFetch, type Resolve, resolveHost } from "../lib/outbound.ts";
 
 export const AI_TIMEOUT_MS = 120_000;
 
@@ -79,17 +79,22 @@ export async function chatCompletion({
   endpoint,
   messages,
   fetch,
+  resolve = resolveHost,
+  entries = [],
   timeoutMs = AI_TIMEOUT_MS,
 }: {
   endpoint: AiEndpoint;
   messages: readonly AiMessage[];
+  resolve?: Resolve;
+  entries?: string[];
   fetch: typeof globalThis.fetch;
   timeoutMs?: number;
 }): Promise<string> {
   const signal = AbortSignal.timeout(timeoutMs);
   let res: Response;
   try {
-    res = await fetch(completionsUrl(endpoint.baseUrl), {
+    if (/[?#]/.test(endpoint.baseUrl)) throw new Error("invalid base URL");
+    res = await guardedFetch(fetch, resolve, entries, new URL(completionsUrl(endpoint.baseUrl)), {
       method: "POST",
       redirect: "error",
       signal,
@@ -105,6 +110,13 @@ export async function chatCompletion({
       }),
     });
   } catch (error) {
+    if (error instanceof DestinationError) {
+      throw new AiError(
+        error.reason === "blocked_address"
+          ? "Address blocked. Ask the instance owner to allow this destination under System → Internal destinations."
+          : "Cannot resolve the model hostname. Check the base URL and the server's DNS settings.",
+      );
+    }
     if (signal.aborted) throw new AiError(`no answer within ${Math.round(timeoutMs / 1000)} s`);
     throw new AiError(
       `not reachable (${error instanceof Error ? error.message : String(error)})`.slice(0, 250),

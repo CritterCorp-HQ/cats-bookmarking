@@ -5,6 +5,7 @@ const complete = (response: Response) =>
   chatCompletion({
     endpoint: { baseUrl: "https://example.org", model: "test", apiKey: null },
     messages: [],
+    resolve: async () => ["93.184.216.34"],
     fetch: async () => response,
   });
 

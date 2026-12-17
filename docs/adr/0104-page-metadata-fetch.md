@@ -47,11 +47,7 @@ SSRF lever if it may reach the server's own network.
   not the referrer) and a vanished image disappears from the list. Storing a small resized copy in
   PostgreSQL avoids both but needs an image library and storage; it can be added later without
   changing the API (`imageUrl` would point at the app).
-- **Intranet pages get no metadata** (status `failed`): self-hosters cannot yet allow internal
-  hosts. A configurable allowlist belongs in the UI and the database (principle 2) and is
-  deliberately left for a follow-up; the check is one function (`isPublicAddress`).
-- The address is checked after DNS resolution but the HTTP client resolves again when it connects,
-  so a DNS-rebinding host can still slip through in a narrow window. Closing it means pinning the
-  connection to the checked address (a custom dispatcher), also left for the follow-up.
+- [ADR 0110](0110-outbound-policy.md) amends the public-only rule. The instance owner may allow
+  intranet destinations. Every hop pins connections to the checked addresses.
 - A fetch that fails is shown as such in the edit dialog and can be retried by hand; there is no
   automatic retry.

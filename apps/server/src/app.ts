@@ -23,6 +23,7 @@ import { type CsrfLog, csrfMiddleware } from "./lib/csrf.ts";
 import type { SecretBox } from "./lib/secret-box.ts";
 import { jsonBody } from "./lib/validate.ts";
 import { organizationRoutes } from "./organization/routes.ts";
+import { outboundRoutes } from "./system/outbound.ts";
 import { type UpdaterClient, UpdaterError } from "./system/updater-client.ts";
 import { workspaceRoutes } from "./workspaces/routes.ts";
 
@@ -86,6 +87,7 @@ export function createApi({
 
   const admin = new Hono<SessionEnv>()
     .use("*", requireSession, requireInstanceOwner)
+    .route("/outbound", outboundRoutes(db))
     .route("/users", userAdminRoutes({ db }))
     .get("/system", async (c) => c.json({ version, updater: await updaterInfo((u) => u.status()) }))
     .post("/system/check", async (c) =>

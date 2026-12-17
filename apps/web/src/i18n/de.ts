@@ -13,6 +13,14 @@ export const de = {
     users: "Benutzer",
   },
   system: {
+    outboundTitle: "Interne Ziele",
+    outboundHint:
+      "Ein Hostname, eine IP-Adresse oder ein CIDR-Netz pro Zeile (z. B. ollama oder 10.1.0.0/24). Alle Sammlungen können diese Ziele auf allen Ports für Seitenvorschauen und KI nutzen. Seiteninhalte können an KI-Anbieter gelangen.",
+    outboundSave: "Freigaben speichern",
+    outboundLoadError: "Freigaben konnten nicht geladen werden.",
+    outboundError: "Speichern fehlgeschlagen. Prüfe die Einträge.",
+    outboundSaved: "Freigaben gespeichert.",
+
     title: "System",
     runningVersion: "Laufende Version",
     restarting: "Neustart …",
@@ -453,8 +461,12 @@ export const de = {
       statusActive: "Aktiv",
       statusPaused: "Pausiert",
       baseUrl: "API-Adresse",
+      blockedAddress:
+        "Diese Adresse ist intern. Der Instanz-Owner muss sie unter System → Interne Ziele freigeben.",
+      unresolvable:
+        "Der Server kann den Hostnamen nicht auflösen. Prüfe die Basis-URL und die DNS-Einstellungen des Servers.",
       baseUrlHint:
-        "Basis-URL der API, ohne /chat/completions. Lokale und private Adressen sind erlaubt.",
+        "Basis-URL der API, ohne /chat/completions. Lokale und private Ziele müssen unter System freigegeben sein.",
       apiKey: "API-Schlüssel",
       apiKeyHint:
         "Für lokale Modelle meist nicht nötig. Wird verschlüsselt gespeichert und nie wieder angezeigt.",
