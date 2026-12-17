@@ -1,3 +1,4 @@
+import { isPublicLiteral } from "./address.ts";
 import { MAX_BOOKMARK_DESCRIPTION_LENGTH, MAX_BOOKMARK_TITLE_LENGTH } from "./bookmark.ts";
 
 /** What a page says about itself (R4). Every field is `null` when the page doesn't tell. */
@@ -145,16 +146,31 @@ function parseAttributes(attributes: string): Map<string, string> {
   return map;
 }
 
-function absoluteHttpUrl(value: string | undefined, base: URL): string | null {
-  const trimmed = value?.trim();
-  if (!trimmed) return null;
+/** Also check previously stored URLs before rendering. URL normalizes unusual IPv4 spellings. */
+export function safeImageUrl(value: string, base?: URL): string | null {
   try {
-    const url = new URL(decodeEntities(trimmed), base);
+    const url = new URL(value, base);
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    const host = url.hostname.replace(/\.$/, "");
+    if (host.startsWith("[") || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+      if (!isPublicLiteral(host.startsWith("[") ? host.slice(1, -1) : host)) return null;
+    } else if (
+      !host.includes(".") ||
+      host.split(".").includes("") ||
+      /\.(localhost|local|internal|lan|home|home\.arpa|intranet|localdomain|corp)$/.test(host)
+    ) {
+      return null;
+    }
     return url.href.length <= MAX_ASSET_URL_LENGTH ? url.href : null;
   } catch {
     return null;
   }
+}
+
+function absoluteHttpUrl(value: string | undefined, base: URL): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  return safeImageUrl(decodeEntities(trimmed), base);
 }
 
 /**

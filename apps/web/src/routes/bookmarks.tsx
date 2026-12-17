@@ -6,6 +6,7 @@ import {
   MAX_BOOKMARK_URL_LENGTH,
   MAX_TAG_NAME_LENGTH,
   MAX_TAGS_PER_BOOKMARK,
+  safeImageUrl,
   tagKey,
 } from "@cats-bookmarking/core";
 import {
@@ -493,10 +494,11 @@ function BookmarkRow({
 /** Hotlinked from the page; hidden again when it doesn't load. */
 function Favicon({ src }: { src: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed) return null;
+  const url = safeImageUrl(src);
+  if (failed || !url) return null;
   return (
     <Image
-      src={src}
+      src={url}
       alt=""
       w={16}
       h={16}
@@ -511,10 +513,11 @@ function Favicon({ src }: { src: string }) {
 
 function PreviewImage({ src }: { src: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed) return null;
+  const url = safeImageUrl(src);
+  if (failed || !url) return null;
   return (
     <Image
-      src={src}
+      src={url}
       alt=""
       w={96}
       h={64}
