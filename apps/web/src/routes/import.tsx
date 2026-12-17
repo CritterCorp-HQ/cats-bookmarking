@@ -42,7 +42,11 @@ function UrlListImport() {
         param: { workspaceId },
         json: { text },
       });
-      if (!res.ok) throw new Error(t("import.failed"));
+      if (!res.ok) {
+        // Middleware and proxy errors are outside the route's inferred status codes.
+        const status: number = res.status;
+        throw new Error(t(status === 413 ? "import.tooLarge" : "import.failed"));
+      }
       return res.json();
     },
     onSuccess: async (result) => {
