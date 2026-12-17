@@ -41,7 +41,7 @@ export async function createTestDatabase() {
     /** Empties all data (keeps the schema). Cascades from users and workspaces reach everything. */
     async reset() {
       await client.exec(
-        "truncate table users, workspaces, verifications, sign_in_attempts cascade",
+        "truncate table users, workspaces, verifications, sign_in_attempts, outbound_policy cascade",
       );
     },
     close: () => client.close(),
@@ -165,6 +165,7 @@ export function createTestApp(
   const ai = createAiService({
     db,
     fetch: aiFetch,
+    resolve,
     secrets,
     metadata,
     ...(aiTimeoutMs && { timeoutMs: aiTimeoutMs }),

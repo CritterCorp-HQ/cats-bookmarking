@@ -1,7 +1,7 @@
-import { lookup } from "node:dns/promises";
 import { deriveUpdaterToken } from "@cats-bookmarking/updater";
 import { serve } from "@hono/node-server";
 import pino from "pino";
+import { fetch as undiciFetch } from "undici";
 import { createAiService } from "./ai/service.ts";
 import { createApp } from "./app.ts";
 import { createAuth } from "./auth/auth.ts";
@@ -11,6 +11,7 @@ import { createDatabase } from "./db/client.ts";
 import { runMigrations } from "./db/migrate.ts";
 import { trustedProxies } from "./lib/client-ip.ts";
 import { appOrigin } from "./lib/csrf.ts";
+import { resolveHost } from "./lib/outbound.ts";
 import { SecretBox } from "./lib/secret-box.ts";
 import { UpdaterClient } from "./system/updater-client.ts";
 
@@ -39,13 +40,15 @@ const auth = createAuth({
     : undefined,
 });
 const secrets = new SecretBox(config.APP_SECRET);
+// Keep fetch and the dispatcher on the same Undici major. Node bundles an older version.
+const outboundFetch = undiciFetch as unknown as typeof globalThis.fetch;
 const metadata = createMetadataService({
   db,
-  fetch: globalThis.fetch,
-  resolve: async (hostname) => (await lookup(hostname, { all: true })).map((a) => a.address),
+  fetch: outboundFetch,
+  resolve: resolveHost,
   log,
 });
-const ai = createAiService({ db, fetch: globalThis.fetch, secrets, metadata, log });
+const ai = createAiService({ db, fetch: outboundFetch, secrets, metadata, log });
 const app = createApp({
   db,
   auth,

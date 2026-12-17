@@ -14,17 +14,17 @@ Code: `packages/core/src/ai.ts` (prompt, strict answer check, limits), `apps/ser
 
 On the collection's settings page ("KI-Integration"), one per collection:
 
-| Setting                | Notes                                                                               |
-| ---------------------- | ----------------------------------------------------------------------------------- |
-| API address            | Base URL, e.g. `http://localhost:11434/v1`. Private and loopback addresses allowed. |
-| API key                | Optional. Sealed with `SecretBox`, never returned; left empty on save keeps it.     |
-| Model                  | The provider's model name.                                                          |
-| Switched on            | Master switch: off pauses without losing anything.                                  |
-| Sort new links         | Automatic runs for new bookmarks and approved drop-link entries.                    |
-| Tags / new tags        | Add tags; whether the AI may create tags the collection doesn't have yet.           |
-| Categories             | Assign and suggest categories.                                                      |
-| Description / language | Write the description; in the page's language unless one is chosen.                 |
-| Hints                  | Free text appended to the fixed prompt (e.g. "Tags auf Deutsch, Einzahl").          |
+| Setting                | Notes                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| API address            | Base URL, e.g. `http://localhost:11434/v1`. Internal models require approval under System. |
+| API key                | Optional. Sealed with `SecretBox`, never returned; left empty on save keeps it.            |
+| Model                  | The provider's model name.                                                                 |
+| Switched on            | Master switch: off pauses without losing anything.                                         |
+| Sort new links         | Automatic runs for new bookmarks and approved drop-link entries.                           |
+| Tags / new tags        | Add tags; whether the AI may create tags the collection doesn't have yet.                  |
+| Categories             | Assign and suggest categories.                                                             |
+| Description / language | Write the description; in the page's language unless one is chosen.                        |
+| Hints                  | Free text appended to the fixed prompt (e.g. "Tags auf Deutsch, Einzahl").                 |
 
 "Test connection" sends one small request with the saved settings. The card shows the last error
 (time and message, e.g. "401 – invalid key"), cleared by a successful run or test, and what is sent

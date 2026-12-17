@@ -41,8 +41,12 @@ const baseUrl = z
   .transform((value, ctx) => {
     try {
       const url = new URL(value);
-      if ((url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.search) {
-        // Private and loopback addresses are allowed on purpose (local models, ADR 0106).
+      if (
+        (url.protocol === "http:" || url.protocol === "https:") &&
+        !url.username &&
+        !url.password &&
+        !/[?#]/.test(value)
+      ) {
         return url.href.replace(/\/+$/, "");
       }
     } catch {
@@ -180,6 +184,8 @@ export function aiRoutes({
         async (c) => {
           const workspaceId = c.get("workspace").id;
           const { apiKey, ...input } = c.req.valid("json");
+          if (!(await ai.acceptsEndpoint(input.baseUrl)))
+            return c.json({ error: "invalid_request" as const }, 400);
           const [existing] = await db
             .select({ apiKey: aiIntegrations.apiKey })
             .from(aiIntegrations)

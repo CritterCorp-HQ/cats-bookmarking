@@ -11,6 +11,7 @@ afterAll(() => database.close());
 beforeEach(async () => {
   await database.reset();
   w = await createWorld(database);
+  expect((await w.owner.put("/admin/outbound", { entries: ["127.0.0.1"] })).status).toBe(200);
 });
 
 interface Bookmark {
@@ -805,4 +806,51 @@ describe("category suggestions", () => {
     await owner.delete(ai(w.home, "/settings"));
     expect(await suggestions(editor)).toHaveLength(1);
   });
+});
+
+it("only the instance owner can grant or revoke local models across collections", async () => {
+  const { editor, owner, calls } = await setup();
+  const { id } = await json<{ id: string }>(await editor.post("/workspaces", { name: "Mine" }));
+  const path = "/admin/outbound";
+  expect((await editor.get(path)).status).toBe(403);
+  expect((await editor.put(path, { entries: ["10.0.0.0/8"] })).status).toBe(403);
+  expect((await owner.put(path, { entries: ["10.0.0.1/33"] })).status).toBe(400);
+  const save = (baseUrl: string) => editor.put(ai(id, "/settings"), { ...settings, baseUrl });
+  await owner.put(path, { entries: [] });
+  for (const url of [
+    "http://10.1.2.3",
+    "http://[::1]",
+    "http://169.254.169.254",
+    settings.baseUrl,
+    "https://example.org/#",
+    "https://example.org/#foo",
+  ]) {
+    expect((await save(url)).status).toBe(400);
+  }
+  await owner.put(path, { entries: ["127.0.0.0/8"] });
+  expect((await save(settings.baseUrl)).status).toBe(200);
+  expect(await json(await editor.post(ai(id, "/test")))).toMatchObject({ ok: true });
+  await owner.put(path, { entries: [] });
+  expect(await json(await editor.post(ai(id, "/test")))).toMatchObject({ ok: false });
+  expect(calls).toHaveLength(1);
+});
+
+it("checks DNS again when calling a saved model", async () => {
+  let ip = "8.8.8.8";
+  let called = false;
+  const client = createTestApp(database.db, {
+    resolve: async () => [ip],
+    aiFetch: async () => {
+      called = true;
+      return completion({});
+    },
+  }).client();
+  await client.signIn("owner@example.com");
+  expect(
+    (await client.put(ai(w.home, "/settings"), { ...settings, baseUrl: "https://model.example" }))
+      .status,
+  ).toBe(200);
+  ip = "10.0.0.1";
+  expect(await json(await client.post(ai(w.home, "/test")))).toMatchObject({ ok: false });
+  expect(called).toBe(false);
 });

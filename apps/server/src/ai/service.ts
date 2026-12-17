@@ -30,8 +30,10 @@ import {
   categories,
   tags,
 } from "../db/schema.ts";
+import { checkedAddresses, type Resolve, resolveHost } from "../lib/outbound.ts";
 import type { SecretBox } from "../lib/secret-box.ts";
 import { changeTags, type Executor } from "../organization/tags.ts";
+import { allowedEntries } from "../system/outbound.ts";
 import { AI_TIMEOUT_MS, type AiEndpoint, AiError, chatCompletion } from "./client.ts";
 
 const CONCURRENCY = 2;
@@ -57,12 +59,14 @@ async function tagNamesOf(tx: Executor, bookmarkId: string) {
 export function createAiService({
   db,
   fetch,
+  resolve = resolveHost,
   secrets,
   metadata,
   timeoutMs = AI_TIMEOUT_MS,
   log,
 }: {
   db: Database;
+  resolve?: Resolve;
   fetch: typeof globalThis.fetch;
   secrets: SecretBox;
   metadata: MetadataService;
@@ -179,6 +183,8 @@ export function createAiService({
         endpoint: endpointOf(integration),
         messages,
         fetch,
+        resolve,
+        entries: await allowedEntries(db),
         timeoutMs,
       });
     } catch (error) {
@@ -318,6 +324,12 @@ export function createAiService({
   metadata.onFetchedForAi(enqueue);
 
   return {
+    async acceptsEndpoint(baseUrl: string) {
+      return checkedAddresses(new URL(baseUrl), resolve, await allowedEntries(db)).then(
+        () => true,
+        () => false,
+      );
+    },
     /**
      * Column values for a bookmark that is being created: `pending` if the collection's
      * integration runs automatically for new links, nothing otherwise. The run starts once the
@@ -391,6 +403,8 @@ export function createAiService({
             { role: "user", content: "Connection test" },
           ],
           fetch,
+          resolve,
+          entries: await allowedEntries(db),
           timeoutMs: Math.min(timeoutMs, 60_000),
         });
         const parsed = parseAiAnswer(content, testInput, new Map());

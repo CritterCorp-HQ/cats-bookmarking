@@ -3,16 +3,16 @@
  * the page: the first bytes of an HTML response are read, parsed and dropped.
  *
  * `fetch` and `resolve` are injected so this is tested without network. Every hop (the address
- * itself and each redirect) is resolved first and refused unless all of its addresses are public.
+ * itself and each redirect) is resolved first and refused unless all of its addresses are public or allowed.
  */
-import { isIP } from "node:net";
+
 import {
   AI_PAGE_EXCERPT_LENGTH,
   type PageMetadata,
   pageTextExcerpt,
   parsePageMetadata,
 } from "@cats-bookmarking/core";
-import { isPublicAddress } from "../lib/address.ts";
+import { DestinationError, guardedFetch, type Resolve } from "../lib/outbound.ts";
 
 export interface FetchLimits {
   /** For the whole fetch, redirects and reading the body included. */
@@ -51,27 +51,11 @@ export class PageFetchError extends Error {
  */
 export type FetchedPage = PageMetadata & { text: string };
 
-/** All addresses a host name points to (`dns.lookup(host, { all: true })` in production). */
-export type Resolve = (hostname: string) => Promise<string[]>;
+export type { Resolve } from "../lib/outbound.ts";
 
 const HTML = /^(text\/html|application\/xhtml\+xml)\b/i;
 const USER_AGENT =
   "CATS-bookmarking/1 (link preview; +https://github.com/CritterCorp-HQ/cats-bookmarking)";
-
-async function assertPublic(url: URL, resolve: Resolve) {
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new PageFetchError("blocked_address", url.protocol);
-  }
-  const host = url.hostname.startsWith("[") ? url.hostname.slice(1, -1) : url.hostname;
-  let addresses: string[];
-  try {
-    addresses = isIP(host) ? [host] : await resolve(host);
-  } catch {
-    throw new PageFetchError("unresolvable", host);
-  }
-  if (addresses.length === 0) throw new PageFetchError("unresolvable", host);
-  if (!addresses.every(isPublicAddress)) throw new PageFetchError("blocked_address", host);
-}
 
 function decoderFor(contentType: string, head: Uint8Array): TextDecoder {
   const sniffed = new TextDecoder("latin1").decode(head.subarray(0, 2048));
@@ -125,19 +109,20 @@ export async function fetchPageMetadata({
   url,
   fetch,
   resolve,
+  entries = async () => [],
   limits = DEFAULT_LIMITS,
 }: {
   url: string;
   fetch: typeof globalThis.fetch;
   resolve: Resolve;
+  entries?: () => Promise<string[]>;
   limits?: FetchLimits;
 }): Promise<FetchedPage> {
   const signal = AbortSignal.timeout(limits.timeoutMs);
   try {
     let current = new URL(url);
     for (let hop = 0; ; hop++) {
-      await assertPublic(current, resolve);
-      const res = await fetch(current, {
+      const res = await guardedFetch(fetch, resolve, await entries(), current, {
         redirect: "manual",
         signal,
         headers: {
@@ -173,6 +158,7 @@ export async function fetchPageMetadata({
       };
     }
   } catch (error) {
+    if (error instanceof DestinationError) throw new PageFetchError(error.reason);
     if (error instanceof PageFetchError) throw error;
     if (signal.aborted) throw new PageFetchError("timeout");
     throw new PageFetchError("network", error instanceof Error ? error.message : String(error));
