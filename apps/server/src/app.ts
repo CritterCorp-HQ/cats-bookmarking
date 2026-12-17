@@ -211,6 +211,17 @@ export function createApi({
 
 export function createApp(deps: AppDeps) {
   const app = new Hono()
+    .use("*", async (c, next) => {
+      await next();
+      c.header(
+        "Content-Security-Policy",
+        "default-src 'self'; frame-ancestors 'none'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: http: https:",
+      );
+      c.header("X-Frame-Options", "DENY");
+      c.header("X-Content-Type-Options", "nosniff");
+      if (!c.res.headers.has("Referrer-Policy"))
+        c.header("Referrer-Policy", "strict-origin-when-cross-origin");
+    })
     // Before everything under /api, better-auth's routes included (ADR 0026).
     .use("/api/*", csrfMiddleware({ appUrl: deps.appUrl, log: deps.log }))
     .route("/api", createApi(deps))
