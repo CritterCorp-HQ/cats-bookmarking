@@ -455,6 +455,10 @@ export const en: Translation = {
       statusActive: "Active",
       statusPaused: "Paused",
       baseUrl: "API address",
+      blockedAddress:
+        "This address is internal. Ask the instance owner to allow it under System → Internal destinations.",
+      unresolvable:
+        "The server cannot resolve this hostname. Check the base URL and the server's DNS settings.",
       baseUrlHint:
         "Base URL of the API, without /chat/completions. Local and private destinations require approval under System.",
       apiKey: "API key",

@@ -10,6 +10,12 @@ Code: `packages/core/src/ai.ts` (prompt, strict answer check, limits), `apps/ser
 (`client.ts` the HTTP client, `service.ts` the queue, `routes.ts` the API),
 `apps/web/src/routes/ai.tsx` (settings, suggestions screen, status badges).
 
+**After upgrading**, existing integrations with local or private model addresses stop working
+until the instance owner adds the destination under **System → Internal destinations**. For
+`http://ollama:11434/v1`, enter `ollama`, then test the connection in the collection settings.
+The same list controls metadata for intranet bookmarks. Allow only destinations trusted for
+every collection. See [ADR 0110](../adr/0110-outbound-policy.md).
+
 ## Settings (owners)
 
 On the collection's settings page ("KI-Integration"), one per collection:

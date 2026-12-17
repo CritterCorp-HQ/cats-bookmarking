@@ -1,6 +1,8 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { expect, it } from "vitest";
 import { permitted, validEntry } from "./address.ts";
-import { checkedAddresses, pinnedLookup } from "./outbound.ts";
+import { checkedAddresses, guardedFetch, outboundFetch, pinnedLookup } from "./outbound.ts";
 
 it("refuses a rebound destination by serving only checked addresses at connect", async () => {
   let answer = "8.8.8.8";
@@ -36,4 +38,35 @@ it("matches exact names, literals and CIDR boundaries", () => {
   expect(permitted("model", "10.0.1.128", ["10.0.1.0/25"])).toBe(false);
   expect(permitted("model", "fd00:0:0:1::1", ["fd00::/63"])).toBe(true);
   expect(permitted("model", "fd00:0:0:2::1", ["fd00::/63"])).toBe(false);
+});
+
+it("pins the production connection to loopback while preserving the original Host", async () => {
+  const hosts: (string | undefined)[] = [];
+  const server = createServer((req, res) => {
+    hosts.push(req.headers.host);
+    res.end("pinned");
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Missing TCP address");
+    const host = `pinned.invalid:${address.port}`;
+    const request = (entries: string[]) =>
+      guardedFetch(
+        outboundFetch,
+        async () => ["127.0.0.1"],
+        entries,
+        new URL(`http://${host}/`),
+        {},
+      );
+    await expect(request([])).rejects.toThrow("blocked_address");
+    expect(hosts).toEqual([]);
+    const response = await request(["127.0.0.1"]);
+    expect(await response.text()).toBe("pinned");
+    expect(hosts).toEqual([host]);
+  } finally {
+    server.close();
+    await once(server, "close");
+  }
 });

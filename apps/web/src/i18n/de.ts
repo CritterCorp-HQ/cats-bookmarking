@@ -460,6 +460,10 @@ export const de = {
       statusActive: "Aktiv",
       statusPaused: "Pausiert",
       baseUrl: "API-Adresse",
+      blockedAddress:
+        "Diese Adresse ist intern. Der Instanz-Owner muss sie unter System → Interne Ziele freigeben.",
+      unresolvable:
+        "Der Server kann den Hostnamen nicht auflösen. Prüfe die Basis-URL und die DNS-Einstellungen des Servers.",
       baseUrlHint:
         "Basis-URL der API, ohne /chat/completions. Lokale und private Ziele müssen unter System freigegeben sein.",
       apiKey: "API-Schlüssel",

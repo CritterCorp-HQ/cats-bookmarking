@@ -184,8 +184,8 @@ export function aiRoutes({
         async (c) => {
           const workspaceId = c.get("workspace").id;
           const { apiKey, ...input } = c.req.valid("json");
-          if (!(await ai.acceptsEndpoint(input.baseUrl)))
-            return c.json({ error: "invalid_request" as const }, 400);
+          const problem = await ai.endpointProblem(input.baseUrl);
+          if (problem) return c.json({ error: problem }, 400);
           const [existing] = await db
             .select({ apiKey: aiIntegrations.apiKey })
             .from(aiIntegrations)

@@ -29,3 +29,7 @@ Allow only trusted names and services safe for every account. Internal page text
 external models. Existing private integrations need approval before their next call. Removing
 an entry affects subsequent checks, including queued jobs. Connections are never pooled across
 checks, at the cost of additional handshakes.
+
+The migration leaves the list empty. Any collection owner could previously save a private
+endpoint. A legitimate local model and an attacker's saved target are indistinguishable, so
+importing those endpoints would grant instance-wide access without the instance owner's review.

@@ -1,7 +1,10 @@
 import { lookup } from "node:dns/promises";
 import { isIP, type LookupFunction } from "node:net";
-import { Agent } from "undici";
+import { Agent, fetch as undiciFetch } from "undici";
 import { permitted } from "./address.ts";
+
+// Keep fetch and the dispatcher on the same Undici major. Node bundles an older version.
+export const outboundFetch = undiciFetch as unknown as typeof globalThis.fetch;
 
 export type Resolve = (hostname: string) => Promise<string[]>;
 export const resolveHost: Resolve = async (host) =>

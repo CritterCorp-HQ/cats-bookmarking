@@ -854,3 +854,36 @@ it("checks DNS again when calling a saved model", async () => {
   expect(await json(await client.post(ai(w.home, "/test")))).toMatchObject({ ok: false });
   expect(called).toBe(false);
 });
+
+it.each([
+  {
+    addresses: ["10.1.1.1"],
+    reason: "blocked_address",
+    message:
+      "Address blocked. Ask the instance owner to allow this destination under System → Internal destinations.",
+  },
+  {
+    addresses: [],
+    reason: "unresolvable",
+    message: "Cannot resolve the model hostname. Check the base URL and the server's DNS settings.",
+  },
+])(
+  "explains $reason on save, test and in the last error",
+  async ({ addresses, reason, message }) => {
+    let answers = ["8.8.8.8"];
+    const client = createTestApp(database.db, { resolve: async () => answers }).client();
+    await client.signIn("owner@example.com");
+    const path = ai(w.home, "/settings");
+    const save = () => client.put(path, { ...settings, baseUrl: "https://model.example" });
+    expect((await save()).status).toBe(200);
+    answers = addresses;
+    const rejected = await save();
+    expect(rejected.status).toBe(400);
+    expect(await json(rejected)).toEqual({ error: reason });
+    expect(await json(await client.post(ai(w.home, "/test")))).toEqual({
+      ok: false,
+      error: message,
+    });
+    expect((await json<Settings>(await client.get(path))).integration?.lastError).toBe(message);
+  },
+);

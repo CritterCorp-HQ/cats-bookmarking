@@ -6,7 +6,7 @@
  */
 
 import type { AiMessage } from "@cats-bookmarking/core";
-import { guardedFetch, type Resolve, resolveHost } from "../lib/outbound.ts";
+import { DestinationError, guardedFetch, type Resolve, resolveHost } from "../lib/outbound.ts";
 
 export const AI_TIMEOUT_MS = 120_000;
 
@@ -90,6 +90,13 @@ export async function chatCompletion({
       }),
     });
   } catch (error) {
+    if (error instanceof DestinationError) {
+      throw new AiError(
+        error.reason === "blocked_address"
+          ? "Address blocked. Ask the instance owner to allow this destination under System → Internal destinations."
+          : "Cannot resolve the model hostname. Check the base URL and the server's DNS settings.",
+      );
+    }
     if (signal.aborted) throw new AiError(`no answer within ${Math.round(timeoutMs / 1000)} s`);
     throw new AiError(
       `not reachable (${error instanceof Error ? error.message : String(error)})`.slice(0, 250),

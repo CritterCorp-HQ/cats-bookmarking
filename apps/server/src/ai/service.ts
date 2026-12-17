@@ -30,7 +30,7 @@ import {
   categories,
   tags,
 } from "../db/schema.ts";
-import { checkedAddresses, type Resolve, resolveHost } from "../lib/outbound.ts";
+import { checkedAddresses, DestinationError, type Resolve, resolveHost } from "../lib/outbound.ts";
 import type { SecretBox } from "../lib/secret-box.ts";
 import { changeTags, type Executor } from "../organization/tags.ts";
 import { allowedEntries } from "../system/outbound.ts";
@@ -324,11 +324,14 @@ export function createAiService({
   metadata.onFetchedForAi(enqueue);
 
   return {
-    async acceptsEndpoint(baseUrl: string) {
-      return checkedAddresses(new URL(baseUrl), resolve, await allowedEntries(db)).then(
-        () => true,
-        () => false,
-      );
+    async endpointProblem(baseUrl: string) {
+      try {
+        await checkedAddresses(new URL(baseUrl), resolve, await allowedEntries(db));
+        return null;
+      } catch (error) {
+        if (error instanceof DestinationError) return error.reason;
+        throw error;
+      }
     },
     /**
      * Column values for a bookmark that is being created: `pending` if the collection's
