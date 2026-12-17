@@ -55,6 +55,9 @@ cleared here.
 | Description | 1–3 factual sentences, ≤ 500 characters, marked "KI"/"AI". Automatic runs keep a description typed while saving; manual runs replace any.                                                           |
 | Note        | Never.                                                                                                                                                                                              |
 
+The client stops reading at 1 MiB for successful responses and 4 KiB for HTTP errors. Reaching
+either limit fails the run. For oversized errors, only the HTTP status is reported.
+
 An answer of the wrong shape fails the run and changes nothing. Unknown category ids, suggestions
 that were dismissed, and fields of switched-off features are dropped.
 
