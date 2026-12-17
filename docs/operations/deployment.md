@@ -305,6 +305,11 @@ Everything else is configured in the UI.
 
 ## Reverse proxy
 
+API request bodies are limited to 128 KiB except for `POST /api/workspaces/:workspaceId/import/urls`,
+which accepts up to 12,295,024 bytes including JSON escapes. Larger bodies return HTTP 413.
+Allow at least 12 MiB on the import path (for nginx, `client_max_body_size 12m;`) so the proxy
+does not reject valid imports.
+
 Run behind a TLS-terminating reverse proxy (Caddy, Traefik, nginx) for anything beyond localhost.
 `APP_URL` must match the URL users open (scheme, host and port): the server only accepts
 state-changing requests (sign-in, saving, deleting — everything but reading) from that origin, as

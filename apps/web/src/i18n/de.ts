@@ -353,6 +353,7 @@ export const de = {
     disable: "Deaktivieren",
   },
   import: {
+    tooLarge: "Die Liste ist zu groß. Bitte importiere die Adressen in kleineren Gruppen.",
     title: "Import",
     intro: "Lesezeichen aus anderen Quellen in diese Sammlung übernehmen.",
     failed: "Der Import hat nicht geklappt. Bitte versuche es noch einmal.",
