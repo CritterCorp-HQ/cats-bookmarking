@@ -49,3 +49,4 @@ Status is one of _Proposed_, _Accepted_, _Superseded by NNNN_.
 | [0108](0108-search-with-postgresql-full-text.md)          | Search: PostgreSQL full-text (German + English), no extra engine   | Accepted |
 | [0109](0109-bookmarklet-opens-a-save-popup.md)            | The bookmarklet opens a save popup on the app's own origin         | Accepted |
 | [0110](0110-outbound-policy.md)                           | Instance-wide outbound access for metadata and AI                  | Accepted |
+| [0111](0111-browser-security.md)                          | Browser security headers and bookmark images                       | Accepted |

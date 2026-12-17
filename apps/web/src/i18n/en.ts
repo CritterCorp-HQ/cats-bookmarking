@@ -356,6 +356,7 @@ export const en: Translation = {
     disable: "Disable",
   },
   import: {
+    tooLarge: "The list is too large. Import the URLs in smaller batches.",
     title: "Import",
     intro: "Bring bookmarks from other sources into this collection.",
     failed: "The import failed. Please try again.",

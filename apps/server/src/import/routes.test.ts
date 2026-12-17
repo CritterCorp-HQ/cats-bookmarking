@@ -1,4 +1,4 @@
-import { MAX_IMPORT_URLS } from "@cats-bookmarking/core";
+import { MAX_BOOKMARK_URL_LENGTH, MAX_IMPORT_URLS } from "@cats-bookmarking/core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDatabase } from "../test/harness.ts";
 import { createWorld, items, json, type World } from "../test/world.ts";
@@ -33,6 +33,15 @@ const list = async (workspaceId: string) =>
   items<Bookmark>(await w.owner.get(`/workspaces/${workspaceId}/bookmarks`));
 
 describe("importing a list of URLs", () => {
+  it("imports the maximum number of maximum-length URLs", async () => {
+    const text = Array.from({ length: MAX_IMPORT_URLS }, (_, i) =>
+      `https://a.example/${i}/`.padEnd(MAX_BOOKMARK_URL_LENGTH, "x"),
+    ).join("\n");
+    const res = await w.editor.post(importPath(w.home), { text });
+    expect(res.status).toBe(201);
+    expect((await json<Result>(res)).imported).toBe(MAX_IMPORT_URLS);
+  });
+
   it("saves every URL, separated by line breaks, blanks or tabs, into Unsorted", async () => {
     const res = await w.editor.post(importPath(w.home), {
       text: "https://a.example/1\nhttps://a.example/2 https://a.example/3\t\r\n\r\n  b.example/4  ",

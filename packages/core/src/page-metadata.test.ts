@@ -115,3 +115,25 @@ describe("pathological input", () => {
     expect(parsePageMetadata(html, base)).toMatchObject({ title: "Ok", description: "d" });
   });
 });
+
+it.each([
+  "192.168.1.1",
+  "127.1",
+  "0x7f000001",
+  "[::1]",
+  "[::ffff:10.1.1.1]",
+  "localhost",
+  "router",
+  "printer.local.",
+  "db.INTERNAL",
+  "foo.localhost",
+  "x.home.arpa",
+])("drops internal icons and previews from %s", (host) => {
+  const url = `http://${host}/asset`;
+  expect(
+    parsePageMetadata(
+      `<link rel="icon" href="${url}"><meta property="og:image" content="${url}">`,
+      base,
+    ),
+  ).toMatchObject({ faviconUrl: null, imageUrl: null });
+});
