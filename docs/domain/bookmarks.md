@@ -46,8 +46,8 @@ fills title, description, icon and preview image ([ADR 0104](../adr/0104-page-me
   (`descriptionSource = page`); one a person set (`user`) or the AI wrote (`ai`) stays. Changing the
   address clears a `page` or `ai` description. The AI's rules for the description are in
   [ai](ai.md#what-the-ai-changes): automatic runs keep a person's, manual runs replace any.
-- Only public addresses are fetched; loopback, private and link-local ones (and redirects into
-  them) fail the fetch. Intranet pages therefore get no metadata yet.
+- Each hop connects only to checked public addresses or destinations allowed by the instance
+  owner under System ([ADR 0110](../adr/0110-outbound-policy.md)).
 - Limits: 10 s, first 1 MiB, 5 redirects, HTML only. Nothing but the metadata is kept.
 
 ## API

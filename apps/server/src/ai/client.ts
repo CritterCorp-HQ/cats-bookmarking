@@ -2,11 +2,11 @@
  * A minimal client for OpenAI-compatible chat completion APIs (OpenAI, Ollama, LM Studio, vLLM,
  * OpenRouter, …), ADR 0106. `fetch` is injected, so it is tested without network.
  *
- * Unlike the page fetch (ADR 0104) the address may be private or loopback: a local model is a main
- * use case, and only a collection's owners set it. Redirects are not followed, so the API key never
- * goes to another host.
+ * Internal models require instance approval (ADR 0110).
  */
+
 import type { AiMessage } from "@cats-bookmarking/core";
+import { DestinationError, guardedFetch, type Resolve, resolveHost } from "../lib/outbound.ts";
 
 export const AI_TIMEOUT_MS = 120_000;
 
@@ -22,11 +22,31 @@ export interface AiEndpoint {
 export const completionsUrl = (baseUrl: string) =>
   `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
 
+// Reject at the boundary so even a stream without Content-Length needs no extra read for EOF.
+async function readResponse(res: Response, limit: number): Promise<string> {
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return text + decoder.decode();
+      size += value.byteLength;
+      if (size >= limit) throw new AiError("the response is too large");
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
+
 /** A short, readable reason from an error response ("401 – Incorrect API key provided"). */
 async function describeFailure(res: Response): Promise<string> {
   let detail = "";
   try {
-    const text = await res.text();
+    const text = await readResponse(res, 4 * 1024);
     try {
       const body = JSON.parse(text) as {
         error?: { message?: unknown } | string;
@@ -45,7 +65,7 @@ async function describeFailure(res: Response): Promise<string> {
       detail = text;
     }
   } catch {
-    // No body: the status says enough.
+    // Missing or oversized body: the status says enough.
   }
   detail = detail.replace(/\s+/g, " ").trim().slice(0, 200);
   return detail ? `${res.status} – ${detail}` : `${res.status} ${res.statusText}`.trim();
@@ -59,17 +79,22 @@ export async function chatCompletion({
   endpoint,
   messages,
   fetch,
+  resolve = resolveHost,
+  entries = [],
   timeoutMs = AI_TIMEOUT_MS,
 }: {
   endpoint: AiEndpoint;
   messages: readonly AiMessage[];
+  resolve?: Resolve;
+  entries?: string[];
   fetch: typeof globalThis.fetch;
   timeoutMs?: number;
 }): Promise<string> {
   const signal = AbortSignal.timeout(timeoutMs);
   let res: Response;
   try {
-    res = await fetch(completionsUrl(endpoint.baseUrl), {
+    if (/[?#]/.test(endpoint.baseUrl)) throw new Error("invalid base URL");
+    res = await guardedFetch(fetch, resolve, entries, new URL(completionsUrl(endpoint.baseUrl)), {
       method: "POST",
       redirect: "error",
       signal,
@@ -85,6 +110,13 @@ export async function chatCompletion({
       }),
     });
   } catch (error) {
+    if (error instanceof DestinationError) {
+      throw new AiError(
+        error.reason === "blocked_address"
+          ? "Address blocked. Ask the instance owner to allow this destination under System → Internal destinations."
+          : "Cannot resolve the model hostname. Check the base URL and the server's DNS settings.",
+      );
+    }
     if (signal.aborted) throw new AiError(`no answer within ${Math.round(timeoutMs / 1000)} s`);
     throw new AiError(
       `not reachable (${error instanceof Error ? error.message : String(error)})`.slice(0, 250),
@@ -93,8 +125,9 @@ export async function chatCompletion({
   if (!res.ok) throw new AiError(await describeFailure(res));
   let body: unknown;
   try {
-    body = await res.json();
-  } catch {
+    body = JSON.parse(await readResponse(res, 1024 * 1024));
+  } catch (error) {
+    if (error instanceof AiError) throw error;
     if (signal.aborted) throw new AiError(`no answer within ${Math.round(timeoutMs / 1000)} s`);
     throw new AiError("the response is not JSON (is the address the API's base URL?)");
   }

@@ -10,21 +10,27 @@ Code: `packages/core/src/ai.ts` (prompt, strict answer check, limits), `apps/ser
 (`client.ts` the HTTP client, `service.ts` the queue, `routes.ts` the API),
 `apps/web/src/routes/ai.tsx` (settings, suggestions screen, status badges).
 
+**After upgrading**, existing integrations with local or private model addresses stop working
+until the instance owner adds the destination under **System → Internal destinations**. For
+`http://ollama:11434/v1`, enter `ollama`, then test the connection in the collection settings.
+The same list controls metadata for intranet bookmarks. Allow only destinations trusted for
+every collection. See [ADR 0110](../adr/0110-outbound-policy.md).
+
 ## Settings (owners)
 
 On the collection's settings page ("KI-Integration"), one per collection:
 
-| Setting                | Notes                                                                               |
-| ---------------------- | ----------------------------------------------------------------------------------- |
-| API address            | Base URL, e.g. `http://localhost:11434/v1`. Private and loopback addresses allowed. |
-| API key                | Optional. Sealed with `SecretBox`, never returned; left empty on save keeps it.     |
-| Model                  | The provider's model name.                                                          |
-| Switched on            | Master switch: off pauses without losing anything.                                  |
-| Sort new links         | Automatic runs for new bookmarks and approved drop-link entries.                    |
-| Tags / new tags        | Add tags; whether the AI may create tags the collection doesn't have yet.           |
-| Categories             | Assign and suggest categories.                                                      |
-| Description / language | Write the description; in the page's language unless one is chosen.                 |
-| Hints                  | Free text appended to the fixed prompt (e.g. "Tags auf Deutsch, Einzahl").          |
+| Setting                | Notes                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| API address            | Base URL, e.g. `http://localhost:11434/v1`. Internal models require approval under System. |
+| API key                | Optional. Sealed with `SecretBox`, never returned; left empty on save keeps it.            |
+| Model                  | The provider's model name.                                                                 |
+| Switched on            | Master switch: off pauses without losing anything.                                         |
+| Sort new links         | Automatic runs for new bookmarks and approved drop-link entries.                           |
+| Tags / new tags        | Add tags; whether the AI may create tags the collection doesn't have yet.                  |
+| Categories             | Assign and suggest categories.                                                             |
+| Description / language | Write the description; in the page's language unless one is chosen.                        |
+| Hints                  | Free text appended to the fixed prompt (e.g. "Tags auf Deutsch, Einzahl").                 |
 
 "Test connection" sends one small request with the saved settings. The card shows the last error
 (time and message, e.g. "401 – invalid key"), cleared by a successful run or test, and what is sent
@@ -54,6 +60,9 @@ cleared here.
 | Category    | An uncategorized link goes into an existing category, or gets a suggestion for a new one. A categorized link is never moved, only gets a suggestion (when the current category clearly fits worse). |
 | Description | 1–3 factual sentences, ≤ 500 characters, marked "KI"/"AI". Automatic runs keep a description typed while saving; manual runs replace any.                                                           |
 | Note        | Never.                                                                                                                                                                                              |
+
+The client stops reading at 1 MiB for successful responses and 4 KiB for HTTP errors. Reaching
+either limit fails the run. For oversized errors, only the HTTP status is reported.
 
 An answer of the wrong shape fails the run and changes nothing. Unknown category ids, suggestions
 that were dismissed, and fields of switched-off features are dropped.

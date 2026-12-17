@@ -139,6 +139,15 @@ If the owner themselves is locked out, this is also the way back in.
 
 ## Updating
 
+### Local models and intranet bookmarks after upgrading
+
+The internal destination list starts empty. Existing local and private AI integrations need
+approval before they can run again. As instance owner, open **System → Internal destinations**
+and add the exact hostnames or IP addresses needed for models and intranet bookmarks, one per
+line. For example, enter `ollama` for `http://ollama:11434/v1`. Each entry permits both features
+on all ports for every collection. Review the destinations before granting access, since page
+text can reach external AI providers. Test the model connection and retry failed page previews.
+
 ### From the admin page
 
 Open **System** (gear icon in the header; it gets a dot when an update is available). The page
@@ -304,6 +313,11 @@ tag has to exist under the new name: `edge` and `sha-<commit>` from the first bu
 Everything else is configured in the UI.
 
 ## Reverse proxy
+
+API request bodies are limited to 128 KiB except for `POST /api/workspaces/:workspaceId/import/urls`,
+which accepts up to 12,295,024 bytes including JSON escapes. Larger bodies return HTTP 413.
+Allow at least 12 MiB on the import path (for nginx, `client_max_body_size 12m;`) so the proxy
+does not reject valid imports.
 
 Run behind a TLS-terminating reverse proxy (Caddy, Traefik, nginx) for anything beyond localhost.
 `APP_URL` must match the URL users open (scheme, host and port): the server only accepts

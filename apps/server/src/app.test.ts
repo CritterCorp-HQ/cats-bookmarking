@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Database } from "./db/client.ts";
 import { UpdaterClient } from "./system/updater-client.ts";
@@ -8,6 +9,29 @@ function fakeDb(execute: () => Promise<unknown>) {
 }
 
 describe("app", () => {
+  it.each(["/api/health", "/save"])("protects %s with security headers", async (path) => {
+    const { app } = createTestApp(
+      fakeDb(async () => []),
+      { webDist: resolve(import.meta.dirname, "../../web") },
+    );
+    const res = await app.request(path);
+    expect(res.status).toBe(200);
+    if (path === "/save") expect(await res.text()).toContain('<div id="root">');
+    expect(res.headers.get("x-frame-options")).toBe("DENY");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+    expect(res.headers.get("content-security-policy")?.split("; ")).toEqual(
+      expect.arrayContaining([
+        "default-src 'self'",
+        "frame-ancestors 'none'",
+        "script-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+      ]),
+    );
+  });
+
   it("reports health without a session", async () => {
     const { app } = createTestApp(
       fakeDb(async () => []),

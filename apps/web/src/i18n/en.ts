@@ -12,6 +12,14 @@ export const en: Translation = {
     users: "Users",
   },
   system: {
+    outboundTitle: "Internal destinations",
+    outboundHint:
+      "Enter one hostname, IP address or CIDR range per line (e.g. ollama or 10.1.0.0/24). All collections can use these destinations on any port for page previews and AI. Page content may reach AI providers.",
+    outboundSave: "Save permissions",
+    outboundLoadError: "Could not load permissions.",
+    outboundError: "Could not save. Check the entries.",
+    outboundSaved: "Permissions saved.",
+
     title: "System",
     runningVersion: "Running version",
     restarting: "Restarting …",
@@ -348,6 +356,7 @@ export const en: Translation = {
     disable: "Disable",
   },
   import: {
+    tooLarge: "The list is too large. Import the URLs in smaller batches.",
     title: "Import",
     intro: "Bring bookmarks from other sources into this collection.",
     failed: "The import failed. Please try again.",
@@ -447,8 +456,12 @@ export const en: Translation = {
       statusActive: "Active",
       statusPaused: "Paused",
       baseUrl: "API address",
+      blockedAddress:
+        "This address is internal. Ask the instance owner to allow it under System → Internal destinations.",
+      unresolvable:
+        "The server cannot resolve this hostname. Check the base URL and the server's DNS settings.",
       baseUrlHint:
-        "Base URL of the API, without /chat/completions. Local and private addresses are allowed.",
+        "Base URL of the API, without /chat/completions. Local and private destinations require approval under System.",
       apiKey: "API key",
       apiKeyHint: "Usually not needed for local models. Stored encrypted and never shown again.",
       apiKeyStored: "Stored – leave empty to keep it",

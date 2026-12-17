@@ -16,12 +16,14 @@ import type { Database } from "./db/client.ts";
 import { users, workspaceMembers, workspaces } from "./db/schema.ts";
 import { dropManagementRoutes, dropRoutes } from "./drop/routes.ts";
 import { importRoutes } from "./import/routes.ts";
+import { apiBodyLimit } from "./lib/body-limit.ts";
 import { clientIpMiddleware, type TrustedProxies, trustedProxies } from "./lib/client-ip.ts";
 import type { Today } from "./lib/clock.ts";
 import { type CsrfLog, csrfMiddleware } from "./lib/csrf.ts";
 import type { SecretBox } from "./lib/secret-box.ts";
 import { jsonBody } from "./lib/validate.ts";
 import { organizationRoutes } from "./organization/routes.ts";
+import { outboundRoutes } from "./system/outbound.ts";
 import { type UpdaterClient, UpdaterError } from "./system/updater-client.ts";
 import { workspaceRoutes } from "./workspaces/routes.ts";
 
@@ -85,6 +87,7 @@ export function createApi({
 
   const admin = new Hono<SessionEnv>()
     .use("*", requireSession, requireInstanceOwner)
+    .route("/outbound", outboundRoutes(db))
     .route("/users", userAdminRoutes({ db }))
     .get("/system", async (c) => c.json({ version, updater: await updaterInfo((u) => u.status()) }))
     .post("/system/check", async (c) =>
@@ -211,7 +214,19 @@ export function createApi({
 
 export function createApp(deps: AppDeps) {
   const app = new Hono()
-    // Before everything under /api, better-auth's routes included (ADR 0026).
+    .use("*", async (c, next) => {
+      await next();
+      c.header(
+        "Content-Security-Policy",
+        "default-src 'self'; frame-ancestors 'none'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: http: https:",
+      );
+      c.header("X-Frame-Options", "DENY");
+      c.header("X-Content-Type-Options", "nosniff");
+      if (!c.res.headers.has("Referrer-Policy"))
+        c.header("Referrer-Policy", "strict-origin-when-cross-origin");
+    })
+    .use("/api/*", apiBodyLimit)
+    // Protect all API routes, better-auth included (ADR 0026).
     .use("/api/*", csrfMiddleware({ appUrl: deps.appUrl, log: deps.log }))
     .route("/api", createApi(deps))
     .all("/api/*", (c) => c.json({ error: "not_found" }, 404));

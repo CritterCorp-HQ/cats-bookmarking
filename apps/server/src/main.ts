@@ -1,4 +1,3 @@
-import { lookup } from "node:dns/promises";
 import { deriveUpdaterToken } from "@cats-bookmarking/updater";
 import { serve } from "@hono/node-server";
 import pino from "pino";
@@ -11,6 +10,7 @@ import { createDatabase } from "./db/client.ts";
 import { runMigrations } from "./db/migrate.ts";
 import { trustedProxies } from "./lib/client-ip.ts";
 import { appOrigin } from "./lib/csrf.ts";
+import { outboundFetch, resolveHost } from "./lib/outbound.ts";
 import { SecretBox } from "./lib/secret-box.ts";
 import { UpdaterClient } from "./system/updater-client.ts";
 
@@ -41,11 +41,11 @@ const auth = createAuth({
 const secrets = new SecretBox(config.APP_SECRET);
 const metadata = createMetadataService({
   db,
-  fetch: globalThis.fetch,
-  resolve: async (hostname) => (await lookup(hostname, { all: true })).map((a) => a.address),
+  fetch: outboundFetch,
+  resolve: resolveHost,
   log,
 });
-const ai = createAiService({ db, fetch: globalThis.fetch, secrets, metadata, log });
+const ai = createAiService({ db, fetch: outboundFetch, secrets, metadata, log });
 const app = createApp({
   db,
   auth,
