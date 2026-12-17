@@ -258,7 +258,8 @@ export function AiSettings() {
         },
       });
       if (res.status === 400) {
-        const { error } = await res.json();
+        const body = await res.json();
+        const error = "error" in body ? body.error : null;
         if (error === "blocked_address") throw new Error(t("ai.settings.blockedAddress"));
         if (error === "unresolvable") throw new Error(t("ai.settings.unresolvable"));
       }
