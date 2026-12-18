@@ -42,7 +42,8 @@ styleguide is published as a site only; there is no npm package yet.
 ## Local additions
 
 These overrides in `apps/web/src/theme.ts` and `theme.module.css` are candidates to upstream
-into the styleguide. Review them when syncing the vendored files.
+into the styleguide (CritterCorp Leeroy item CC-24; the package is CC-20, `@crittercorp/brand`).
+Review them when syncing the vendored files.
 
 - A warm light-mode gray scale runs from paper toward ink. This covers residual neutrals such
   as skeletons, table stripes and hover rows, progress tracks and segmented controls.
@@ -69,4 +70,5 @@ into the styleguide. Review them when syncing the vendored files.
   deviations would make that costly, hence "don't edit".
 - Status badges and alerts are filled with the role color and have a black border, which reads
   heavier than Mantine's light variants.
-- The logo and favicons still use their previous colors; adjusting them is a separate change.
+- The logo, favicons and illustrations were redrawn in the styleguide's cartoon style (provenance
+  next to each file in `apps/web/src/assets/illustrations/` and `apps/web/public/icons.md`).
