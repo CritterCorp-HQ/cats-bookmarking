@@ -25,8 +25,8 @@ Also: `verifications` (better-auth), `sign_in_attempts` (per-email backoff, no f
 - **Calendar dates** (things that happen on a day, not at an instant) are `date` columns and
   `"YYYY-MM-DD"` strings in the API; "today" is injected (`lib/clock.ts`) so tests can pin it.
 - **Look**: CATS follows the CritterCorp styleguide ([ADR 0112](adr/0112-crittercorp-styleguide.md)):
-  the Mantine theme is vendored in `apps/web/src/brand/` and picked in `apps/web/src/theme.ts`
-  (`themeFor("cats")`: ink as primary color, cyan accent, light only, bundled Inter and Inter
+  the Mantine theme comes from the npm package `@crittercorp/brand` and is picked in
+  `apps/web/src/main.tsx` (`themeFor("cats")`: ink as primary color, cyan accent, light only, bundled Inter and Inter
   Tight). Status colors are the roles `success`, `warning`, `danger`, `info`, always with an icon.
 
 ## Users
