@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import styles from "../app.module.css";
 import {
   type CategoryEntry,
   categoryTree,
@@ -16,17 +17,15 @@ import {
 } from "./organization.ts";
 import { CategoriesModal, TagsModal } from "./organization-manage.tsx";
 
-const rowStyle = { borderRadius: "var(--mantine-radius-sm)" };
-
 /** A name with its count at the right. */
-function Labeled({ name, count }: { name: string; count: number | undefined }) {
+export function NavLabel({ name, count }: { name: string; count: number | undefined }) {
   return (
     <Group justify="space-between" wrap="nowrap" gap="xs">
       <Text size="sm" truncate>
         {name}
       </Text>
       {count !== undefined && (
-        <Text size="xs" c="dimmed">
+        <Text size="xs" style={{ fontVariantNumeric: "tabular-nums" }}>
           {count}
         </Text>
       )}
@@ -80,7 +79,7 @@ export function OrganizationNav({
       label={label}
       leftSection={icon}
       active={onOverview && active}
-      style={rowStyle}
+      className={styles.nav}
     />
   );
   const withTags = (category?: string) => ({
@@ -93,7 +92,7 @@ export function OrganizationNav({
     <Box key={node.id}>
       {link(
         node.id,
-        <Labeled name={node.name} count={node.total} />,
+        <NavLabel name={node.name} count={node.total} />,
         <IconFolder size={16} stroke={1.5} />,
         withTags(node.id),
         filter.category === node.id,
@@ -113,7 +112,6 @@ export function OrganizationNav({
         <Tooltip label={t("organization.manage")}>
           <ActionIcon
             variant="subtle"
-            color="gray"
             size="sm"
             aria-label={`${title}: ${t("organization.manage")}`}
             onClick={() => setManaging(action)}
@@ -130,14 +128,14 @@ export function OrganizationNav({
       <Box>
         {link(
           "all",
-          <Labeled name={t("organization.all")} count={counts.data?.all} />,
+          <NavLabel name={t("organization.all")} count={counts.data?.all} />,
           <IconStack2 size={16} stroke={1.5} />,
           withTags(),
           filter.category === undefined,
         )}
         {link(
           "inbox",
-          <Labeled name={t("organization.inbox")} count={counts.data?.inbox} />,
+          <NavLabel name={t("organization.inbox")} count={counts.data?.inbox} />,
           <IconInbox size={16} stroke={1.5} />,
           withTags(INBOX),
           filter.category === INBOX,
@@ -176,9 +174,9 @@ export function OrganizationNav({
                   {...props}
                 />
               )}
-              label={<Labeled name={tag.name} count={tag.bookmarkCount} />}
+              label={<NavLabel name={tag.name} count={tag.bookmarkCount} />}
               active={onOverview && active}
-              style={rowStyle}
+              className={styles.nav}
             />
           );
         })}

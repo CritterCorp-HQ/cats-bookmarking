@@ -22,7 +22,7 @@ import {
   TextInput,
   Tooltip,
 } from "@mantine/core";
-import { IconFolderPlus, IconPencil, IconTrash } from "@tabler/icons-react";
+import { IconAlertTriangle, IconFolderPlus, IconPencil, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -108,7 +108,11 @@ export function CategoriesModal({ onClose }: { onClose: () => void }) {
             </Button>
           </Group>
         </form>
-        {create.isError && <Alert color="red">{create.error.message}</Alert>}
+        {create.isError && (
+          <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
+            {create.error.message}
+          </Alert>
+        )}
         {categories.isSuccess && rows.length === 0 && (
           <Text c="dimmed">{t("organization.noCategories")}</Text>
         )}
@@ -136,7 +140,6 @@ export function CategoriesModal({ onClose }: { onClose: () => void }) {
                       <Tooltip label={t("organization.addSubcategory")}>
                         <ActionIcon
                           variant="subtle"
-                          color="gray"
                           aria-label={`${node.name}: ${t("organization.addSubcategory")}`}
                           onClick={() => {
                             setAddingTo(node.id);
@@ -150,7 +153,6 @@ export function CategoriesModal({ onClose }: { onClose: () => void }) {
                     <Tooltip label={t("organization.edit")}>
                       <ActionIcon
                         variant="subtle"
-                        color="gray"
                         aria-label={`${node.name}: ${t("organization.edit")}`}
                         onClick={() => setEditing(node.id)}
                       >
@@ -259,7 +261,11 @@ function CategoryEditor({
         if (name.trim()) save.mutate();
       }}
     >
-      <Stack gap="xs" p="xs" style={{ border: "1px solid var(--mantine-color-default-border)" }}>
+      <Stack
+        gap="xs"
+        p="xs"
+        style={{ border: "var(--cc-rule)", borderRadius: "var(--cc-radius-card)" }}
+      >
         <TextInput
           label={t("organization.name")}
           required
@@ -275,9 +281,13 @@ function CategoryEditor({
           allowDeselect={false}
           searchable
         />
-        {error && <Alert color="red">{error.message}</Alert>}
+        {error && (
+          <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
+            {error.message}
+          </Alert>
+        )}
         {confirmDelete ? (
-          <Alert color="red">
+          <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
             <Stack gap="xs">
               <Text size="sm">
                 {t("organization.deleteConfirm", { name: category.name })}
@@ -288,7 +298,7 @@ function CategoryEditor({
               </Text>
               <Group>
                 <Button
-                  color="red"
+                  color="danger"
                   size="xs"
                   loading={remove.isPending}
                   onClick={() => remove.mutate()}
@@ -304,8 +314,7 @@ function CategoryEditor({
         ) : (
           <Group justify="space-between">
             <Button
-              variant="subtle"
-              color="red"
+              variant="outline"
               size="xs"
               leftSection={<IconTrash size={14} />}
               onClick={() => setConfirmDelete(true)}
@@ -353,7 +362,6 @@ export function TagsModal({ onClose }: { onClose: () => void }) {
               <Tooltip label={t("organization.edit")}>
                 <ActionIcon
                   variant="subtle"
-                  color="gray"
                   aria-label={`${tag.name}: ${t("organization.edit")}`}
                   onClick={() => setEditing(tag.id)}
                 >
@@ -413,7 +421,11 @@ function TagEditor({ tag, all, onDone }: { tag: Tag; all: Tag[]; onDone: () => v
         if (cleaned) save.mutate();
       }}
     >
-      <Stack gap="xs" p="xs" style={{ border: "1px solid var(--mantine-color-default-border)" }}>
+      <Stack
+        gap="xs"
+        p="xs"
+        style={{ border: "var(--cc-rule)", borderRadius: "var(--cc-radius-card)" }}
+      >
         <TextInput
           label={t("organization.name")}
           required
@@ -422,16 +434,20 @@ function TagEditor({ tag, all, onDone }: { tag: Tag; all: Tag[]; onDone: () => v
           onChange={(e) => setName(e.currentTarget.value)}
           description={target ? t("organization.mergeHint", { name: target.name }) : undefined}
         />
-        {error && <Alert color="red">{error.message}</Alert>}
+        {error && (
+          <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
+            {error.message}
+          </Alert>
+        )}
         {confirmDelete ? (
-          <Alert color="red">
+          <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
             <Stack gap="xs">
               <Text size="sm">
                 {t("organization.deleteTagConfirm", { name: tag.name, count: tag.bookmarkCount })}
               </Text>
               <Group>
                 <Button
-                  color="red"
+                  color="danger"
                   size="xs"
                   loading={remove.isPending}
                   onClick={() => remove.mutate()}
@@ -447,8 +463,7 @@ function TagEditor({ tag, all, onDone }: { tag: Tag; all: Tag[]; onDone: () => v
         ) : (
           <Group justify="space-between">
             <Button
-              variant="subtle"
-              color="red"
+              variant="outline"
               size="xs"
               leftSection={<IconTrash size={14} />}
               onClick={() => setConfirmDelete(true)}

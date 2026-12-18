@@ -16,7 +16,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { IconAlertTriangle, IconCheck, IconCopy, IconDownload } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCheck, IconCopy, IconDownload, IconX } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { type FormEvent, useState } from "react";
@@ -86,7 +86,10 @@ export function AccountPage() {
           <Group justify="space-between" wrap="nowrap">
             <Title order={3}>{t("account.twoFactor.title")}</Title>
             {security.data && (
-              <Badge color={enabled ? "teal" : "gray"}>
+              <Badge
+                {...(enabled && { color: "success" })}
+                leftSection={enabled ? <IconCheck size={12} /> : <IconX size={12} />}
+              >
                 {enabled ? t("account.twoFactor.active") : t("account.twoFactor.inactive")}
               </Badge>
             )}
@@ -95,7 +98,7 @@ export function AccountPage() {
           {security.isPending ? (
             <Loader size="sm" />
           ) : security.isError ? (
-            <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+            <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
               {t("account.twoFactor.failed")}
             </Alert>
           ) : view.kind === "idle" ? (
@@ -105,7 +108,7 @@ export function AccountPage() {
                 <Stack gap="sm">
                   <Text size="sm">{t("account.twoFactor.remaining", { count: remaining })}</Text>
                   {remaining <= LOW_BACKUP_CODES && (
-                    <Alert color="orange" icon={<IconAlertTriangle size={16} />}>
+                    <Alert color="warning" icon={<IconAlertTriangle size={16} />}>
                       {t("account.twoFactor.low")}
                     </Alert>
                   )}
@@ -117,8 +120,7 @@ export function AccountPage() {
                       {t("account.twoFactor.regenerate")}
                     </Button>
                     <Button
-                      variant="light"
-                      color="red"
+                      variant="outline"
                       onClick={() => setView({ kind: "password", purpose: "disable" })}
                     >
                       {t("account.twoFactor.disable")}
@@ -230,12 +232,12 @@ export function ChangePassword() {
             onChange={(e) => setRepeat(e.currentTarget.value)}
           />
           {change.isError && (
-            <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+            <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
               {change.error.message}
             </Alert>
           )}
           {change.isSuccess && (
-            <Alert color="teal" icon={<IconCheck size={16} />}>
+            <Alert color="success" icon={<IconCheck size={16} />}>
               {t("account.password.done")}
             </Alert>
           )}
@@ -285,15 +287,19 @@ export function PasswordPrompt({
           onChange={(e) => setPassword(e.currentTarget.value)}
         />
         {submit.isError && (
-          <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+          <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
             {submit.error.message}
           </Alert>
         )}
         <Group>
-          <Button type="submit" {...(destructive && { color: "red" })} loading={submit.isPending}>
+          <Button
+            type="submit"
+            {...(destructive && { color: "danger" })}
+            loading={submit.isPending}
+          >
             {submitLabel}
           </Button>
-          <Button variant="subtle" color="gray" onClick={onCancel}>
+          <Button variant="subtle" onClick={onCancel}>
             {t("account.twoFactor.cancel")}
           </Button>
         </Group>
@@ -345,8 +351,8 @@ export function ScanStep({
           <Text size="sm" c="dimmed">
             {t("account.twoFactor.scanHelp")}
           </Text>
-          {/* Always dark on white, whatever the color scheme: scanners need the contrast. */}
-          <Paper bg="white" p="sm" w="fit-content" withBorder>
+          {/* Pure black on pure white: scanners need the contrast (the theme's "white" is paper). */}
+          <Paper bg="#ffffff" p="sm" w="fit-content" withBorder>
             <QRCodeSVG
               value={uri}
               size={176}
@@ -392,7 +398,7 @@ export function ScanStep({
           />
         </Stack>
         {confirm.isError && (
-          <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+          <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
             {confirm.error.message}
           </Alert>
         )}
@@ -400,7 +406,7 @@ export function ScanStep({
           <Button type="submit" loading={confirm.isPending} disabled={code.length !== 6}>
             {t("account.twoFactor.activate")}
           </Button>
-          <Button variant="subtle" color="gray" onClick={onCancel}>
+          <Button variant="subtle" onClick={onCancel}>
             {t("account.twoFactor.cancel")}
           </Button>
         </Group>

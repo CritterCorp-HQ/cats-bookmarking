@@ -6,7 +6,6 @@ import { MAX_BOOKMARK_URL_LENGTH, MAX_DROP_NOTE_LENGTH } from "@cats-bookmarking
 import {
   ActionIcon,
   Alert,
-  Badge,
   Button,
   Card,
   CopyButton,
@@ -120,6 +119,7 @@ export function DropForm({ token }: { token: string }) {
             label={t("drop.url")}
             placeholder="https://"
             required
+            pattern=".*\S.*"
             autoFocus
             maxLength={MAX_BOOKMARK_URL_LENGTH}
             value={url}
@@ -132,18 +132,18 @@ export function DropForm({ token }: { token: string }) {
             value={note}
             onChange={(e) => setNote(e.currentTarget.value)}
           />
-          <Button type="submit" loading={busy} disabled={url.trim() === ""}>
+          <Button type="submit" loading={busy}>
             {t("drop.send")}
           </Button>
         </Stack>
       </form>
       {outcome === "sent" && (
-        <Alert color="teal" icon={<IconCheck size={16} />}>
+        <Alert color="success" icon={<IconCheck size={16} />}>
           {t("drop.sent")}
         </Alert>
       )}
       {(outcome === "invalid" || outcome === "tooFast" || outcome === "failed") && (
-        <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+        <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
           {t(`drop.${outcome}`)}
         </Alert>
       )}
@@ -211,7 +211,7 @@ export function DropLinkSettings() {
         </div>
 
         {create.data && (
-          <Alert color="teal" title={t("drop.linkReady")}>
+          <Alert color="success" icon={<IconCheck size={16} />} title={t("drop.linkReady")}>
             <Group wrap="nowrap" gap="xs">
               <TextInput
                 readOnly
@@ -235,7 +235,7 @@ export function DropLinkSettings() {
           </Alert>
         )}
         {error && (
-          <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+          <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
             {error.message}
           </Alert>
         )}
@@ -249,7 +249,7 @@ export function DropLinkSettings() {
                 })}
               </Text>
               {confirmReplace ? (
-                <Alert color="orange" icon={<IconAlertTriangle size={16} />}>
+                <Alert color="warning" icon={<IconAlertTriangle size={16} />}>
                   <Stack gap="sm">
                     <Text size="sm">{t("drop.replaceConfirm")}</Text>
                     <Group>
@@ -268,8 +268,7 @@ export function DropLinkSettings() {
                     {t("drop.replace")}
                   </Button>
                   <Button
-                    variant="subtle"
-                    color="red"
+                    variant="outline"
                     loading={disable.isPending}
                     onClick={() => disable.mutate()}
                   >
@@ -348,8 +347,16 @@ export function InboxPage() {
         </Text>
       </div>
       {entries.isPending && <Loader size="sm" />}
-      {entries.isError && <Alert color="red">{entries.error.message}</Alert>}
-      {settle.isError && <Alert color="red">{settle.error.message}</Alert>}
+      {entries.isError && (
+        <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
+          {entries.error.message}
+        </Alert>
+      )}
+      {settle.isError && (
+        <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
+          {settle.error.message}
+        </Alert>
+      )}
       {entries.data?.length === 0 && (
         <Group gap="xs" c="dimmed">
           <IconInbox size={18} stroke={1.5} />
@@ -376,7 +383,7 @@ export function InboxPage() {
             <Group gap="xs" wrap="nowrap">
               <Tooltip label={t("inbox.approve")}>
                 <ActionIcon
-                  color="teal"
+                  color="success"
                   variant="light"
                   aria-label={t("inbox.approve")}
                   loading={settle.isPending && settle.variables?.entryId === entry.id}
@@ -387,8 +394,7 @@ export function InboxPage() {
               </Tooltip>
               <Tooltip label={t("inbox.discard")}>
                 <ActionIcon
-                  color="red"
-                  variant="light"
+                  variant="outline"
                   aria-label={t("inbox.discard")}
                   disabled={settle.isPending}
                   onClick={() => settle.mutate({ entryId: entry.id, approve: false })}
@@ -401,14 +407,5 @@ export function InboxPage() {
         </Card>
       ))}
     </Stack>
-  );
-}
-
-export function InboxBadge({ count }: { count: number | undefined }) {
-  if (!count) return null;
-  return (
-    <Badge size="sm" circle>
-      {count}
-    </Badge>
   );
 }

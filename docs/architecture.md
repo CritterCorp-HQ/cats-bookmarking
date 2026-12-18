@@ -81,7 +81,8 @@ docs/                you are here
   `apps/server/drizzle`). Generate new ones with `pnpm --filter @cats-bookmarking/server db:generate`.
 - **Web app**: built by Vite into `apps/web/dist` and served by the server when `WEB_DIST` is set
   (always in the Docker image). Unknown `/api/*` paths return 404 JSON; all other paths fall back
-  to `index.html` for client-side routing.
+  to `index.html` for client-side routing. The root route displays an illustrated fallback for
+  unknown pages and uncaught route errors with a link back to the app.
 - **Configuration**: environment only for infrastructure (`APP_URL`, `DATABASE_URL`,
   `APP_SECRET`, …, see `.env.example`). Everything else — credentials for external services,
   schedules, monitoring URLs — is stored in the database and edited in the UI.

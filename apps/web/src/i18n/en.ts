@@ -3,6 +3,12 @@ import type { Translation } from "./de.ts";
 /** Typed against the German source: a missing or extra key is a compile error. */
 export const en: Translation = {
   common: {
+    missing: "Page not found.",
+    failed: "This page couldn’t load.",
+    home: "Go home",
+    intro: "Sign in to open your bookmarks.",
+    enterUrl: "Enter a link",
+
     appName: "CATS",
     tagline: "CATS has taken all your bookmarks.",
     language: "Language",
@@ -367,6 +373,7 @@ export const en: Translation = {
       tooMany: "That is too many addresses at once (at most {{max}}).",
       submit_one: "Import 1 address",
       submit_other: "Import {{count}} addresses",
+      empty: "Enter at least one link.",
       submitEmpty: "Import",
       imported_one: "1 bookmark was imported.",
       imported_other: "{{count}} bookmarks were imported.",

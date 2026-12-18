@@ -12,7 +12,7 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { IconAlertTriangle } from "@tabler/icons-react";
+import { IconAlertTriangle, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
@@ -63,16 +63,18 @@ export function WorkspacesPage() {
   return (
     <Stack gap="lg" maw={640} mx="auto">
       <Title order={2}>{t("workspaces.title")}</Title>
-      {me.isError && <Alert color="red">{t("workspaces.loadFailed")}</Alert>}
+      {me.isError && (
+        <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
+          {t("workspaces.loadFailed")}
+        </Alert>
+      )}
       {me.data?.workspaces.length === 0 && <Text c="dimmed">{t("workspaces.empty")}</Text>}
       {me.data?.workspaces.map((workspace) => (
         <Card key={workspace.id} withBorder padding="md">
           <Group justify="space-between">
             <div>
               <Text fw={600}>{workspace.name}</Text>
-              <Badge variant="light" color="gray">
-                {t(`roles.${workspace.role}`)}
-              </Badge>
+              <Badge variant="light">{t(`roles.${workspace.role}`)}</Badge>
             </div>
             <Button
               variant="default"
@@ -99,7 +101,7 @@ export function WorkspacesPage() {
               onChange={(e) => setName(e.currentTarget.value)}
             />
             {create.isError && (
-              <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+              <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
                 {create.error.message}
               </Alert>
             )}
@@ -123,7 +125,16 @@ export function WorkspaceLayout() {
   // The navigation scrolls with the page: one scroll position, not two.
   return (
     <Flex gap="xl" align="flex-start" maw={1500} mx="auto">
-      <Box w={260} visibleFrom="sm" style={{ flexShrink: 0 }}>
+      <Box
+        w={260}
+        visibleFrom="sm"
+        style={{
+          flexShrink: 0,
+          borderRight: "var(--cc-rule)",
+          paddingRight: 12,
+          minHeight: "calc(100dvh - 90px)",
+        }}
+      >
         <WorkspaceNav workspaceId={workspaceId} name={workspace.name} />
       </Box>
       <Box style={{ flex: 1, minWidth: 0 }}>
@@ -200,11 +211,15 @@ export function WorkspaceSettingsPage() {
               </Group>
             </form>
             {confirmDelete ? (
-              <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+              <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
                 <Stack gap="sm">
                   <Text size="sm">{t("workspace.deleteConfirm", { name: workspace.name })}</Text>
                   <Group>
-                    <Button color="red" loading={remove.isPending} onClick={() => remove.mutate()}>
+                    <Button
+                      color="danger"
+                      loading={remove.isPending}
+                      onClick={() => remove.mutate()}
+                    >
                       {t("workspace.deleteReally")}
                     </Button>
                     <Button variant="default" onClick={() => setConfirmDelete(false)}>
@@ -215,7 +230,11 @@ export function WorkspaceSettingsPage() {
               </Alert>
             ) : (
               <Group>
-                <Button variant="subtle" color="red" onClick={() => setConfirmDelete(true)}>
+                <Button
+                  variant="outline"
+                  leftSection={<IconTrash size={14} />}
+                  onClick={() => setConfirmDelete(true)}
+                >
                   {t("workspace.delete")}
                 </Button>
               </Group>

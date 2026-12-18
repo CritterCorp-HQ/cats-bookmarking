@@ -64,9 +64,11 @@ export function SavePage({ search }: { search: SaveSearch }) {
   return (
     <Box maw={520} mx="auto" p="md">
       <Stack gap="md">
-        <Title order={3}>{t("save.title")}</Title>
+        <Title pb="xs" style={{ borderBottom: "var(--cc-rule)" }} order={3}>
+          {t("save.title")}
+        </Title>
         {me.data && !chosen ? (
-          <Alert color="yellow" icon={<IconAlertTriangle size={16} />}>
+          <Alert color="warning" icon={<IconAlertTriangle size={16} />}>
             {t("save.noWorkspace")}
           </Alert>
         ) : chosen ? (
@@ -139,7 +141,7 @@ function SaveForm({
 
   if (closing) {
     return (
-      <Alert color="teal" icon={<IconCheck size={16} />} title={t("save.saved")}>
+      <Alert color="success" icon={<IconCheck size={16} />} title={t("save.saved")}>
         {t("save.closeHint")}
       </Alert>
     );
@@ -156,6 +158,7 @@ function SaveForm({
           autoCorrect="off"
           spellCheck={false}
           required
+          pattern=".*\S.*"
           maxLength={MAX_BOOKMARK_URL_LENGTH}
           value={url}
           onChange={(e) => {
@@ -205,7 +208,7 @@ function SaveForm({
           />
         )}
         {save.isError && (
-          <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+          <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
             {save.error.message}
           </Alert>
         )}
@@ -213,7 +216,7 @@ function SaveForm({
           <Text size="xs" c="dimmed">
             {t("save.hint")}
           </Text>
-          <Button type="submit" loading={save.isPending} disabled={!url.trim()}>
+          <Button type="submit" loading={save.isPending}>
             {t("save.save")}
           </Button>
         </Group>

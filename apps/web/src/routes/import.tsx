@@ -6,7 +6,7 @@ import { Alert, Button, Card, Group, List, Stack, Text, Textarea, Title } from "
 import { IconAlertTriangle, IconCheck } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api.ts";
 import { bookmarksKey, tagsKey } from "./organization.ts";
@@ -31,6 +31,8 @@ function UrlListImport() {
   const { t } = useTranslation();
   const workspaceId = useWorkspaceId();
   const queryClient = useQueryClient();
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [empty, setEmpty] = useState(false);
   const [text, setText] = useState("");
   // What the server will read, so the button can say how many links it will import.
   const parsed = parseUrlList(text);
@@ -63,6 +65,11 @@ function UrlListImport() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (!parsed.urls.length && !parsed.invalid.length) {
+            setEmpty(true);
+            field.current?.focus();
+            return;
+          }
           run.mutate();
         }}
       >
@@ -74,6 +81,7 @@ function UrlListImport() {
             </Text>
           </div>
           <Textarea
+            ref={field}
             aria-label={t("import.urls.title")}
             placeholder={"https://example.com/a\nhttps://example.org/b"}
             autosize
@@ -81,20 +89,27 @@ function UrlListImport() {
             maxRows={20}
             value={text}
             onChange={(e) => {
+              setEmpty(false);
               setText(e.currentTarget.value);
               if (run.data || run.error) run.reset();
             }}
-            error={tooMany ? t("import.urls.tooMany", { max: MAX_IMPORT_URLS }) : undefined}
+            error={
+              empty
+                ? t("import.urls.empty")
+                : tooMany
+                  ? t("import.urls.tooMany", { max: MAX_IMPORT_URLS })
+                  : undefined
+            }
             styles={{ input: { fontFamily: "var(--mantine-font-family-monospace)" } }}
           />
           {run.isError && (
-            <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+            <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
               {run.error.message}
             </Alert>
           )}
           {result && (
             <Alert
-              color={result.imported > 0 ? "teal" : "orange"}
+              color={result.imported > 0 ? "success" : "warning"}
               icon={result.imported > 0 ? <IconCheck size={16} /> : <IconAlertTriangle size={16} />}
             >
               <Stack gap="xs">
@@ -127,11 +142,7 @@ function UrlListImport() {
             </Alert>
           )}
           <Group>
-            <Button
-              type="submit"
-              loading={run.isPending}
-              disabled={tooMany || (parsed.urls.length === 0 && parsed.invalid.length === 0)}
-            >
+            <Button type="submit" loading={run.isPending} disabled={tooMany}>
               {parsed.urls.length > 0
                 ? t("import.urls.submit", { count: parsed.urls.length })
                 : t("import.urls.submitEmpty")}

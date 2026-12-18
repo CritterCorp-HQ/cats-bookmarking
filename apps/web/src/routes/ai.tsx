@@ -36,8 +36,11 @@ import {
   IconCheck,
   IconFolderPlus,
   IconFolderShare,
+  IconInfoCircle,
+  IconPlayerPause,
   IconRefresh,
   IconSparkles,
+  IconTrash,
   IconX,
 } from "@tabler/icons-react";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -116,9 +119,8 @@ export function AiBadge() {
     <Tooltip label={t("ai.badgeHint")}>
       <Badge
         component="span"
-        size="xs"
+        size="sm"
         variant="light"
-        color="violet"
         leftSection={<IconSparkles size={10} />}
         style={{ flexShrink: 0, verticalAlign: "middle" }}
       >
@@ -137,8 +139,7 @@ export function AiRunStatus({ bookmark, canRun }: { bookmark: Bookmark; canRun: 
       <Badge
         size="sm"
         variant="light"
-        color="violet"
-        leftSection={<Loader size={10} color="violet" />}
+        leftSection={<Loader size={10} />}
         style={{ textTransform: "none", flexShrink: 0 }}
       >
         {t("ai.pending")}
@@ -149,7 +150,12 @@ export function AiRunStatus({ bookmark, canRun }: { bookmark: Bookmark; canRun: 
   return (
     <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
       <Tooltip label={t("ai.failedHint", { error: bookmark.aiError ?? "" })} multiline maw={320}>
-        <Badge size="sm" variant="light" color="red" style={{ textTransform: "none" }}>
+        <Badge
+          size="sm"
+          color="danger"
+          leftSection={<IconAlertTriangle size={10} />}
+          style={{ textTransform: "none" }}
+        >
           {t("ai.failed")}
         </Badge>
       </Tooltip>
@@ -158,7 +164,6 @@ export function AiRunStatus({ bookmark, canRun }: { bookmark: Bookmark; canRun: 
           <ActionIcon
             size="sm"
             variant="subtle"
-            color="gray"
             aria-label={t("ai.retry")}
             loading={run.isPending}
             onClick={() => run.mutate([bookmark.id])}
@@ -333,7 +338,12 @@ export function AiSettings() {
             <IconSparkles size={18} />
             <Title order={4}>{t("ai.settings.title")}</Title>
             {integration && (
-              <Badge variant="light" color={integration.enabled ? "teal" : "gray"}>
+              <Badge
+                {...(integration.enabled && { color: "success" })}
+                leftSection={
+                  integration.enabled ? <IconCheck size={12} /> : <IconPlayerPause size={12} />
+                }
+              >
                 {integration.enabled
                   ? t("ai.settings.statusActive")
                   : t("ai.settings.statusPaused")}
@@ -344,9 +354,7 @@ export function AiSettings() {
             {t("ai.settings.intro")}
           </Text>
         </div>
-        <Alert color="blue" variant="light">
-          {t("ai.settings.dataNotice")}
-        </Alert>
+        <Alert icon={<IconInfoCircle size={16} />}>{t("ai.settings.dataNotice")}</Alert>
         {settings.isSuccess && !integration && (
           <Text size="sm" c="dimmed">
             {t("ai.settings.notConfigured")}
@@ -354,7 +362,7 @@ export function AiSettings() {
         )}
         {integration?.lastError && integration.lastErrorAt && (
           <Alert
-            color="red"
+            color="danger"
             icon={<IconAlertTriangle size={16} />}
             title={t("ai.settings.lastError", { date: dateTime(integration.lastErrorAt) })}
           >
@@ -376,6 +384,7 @@ export function AiSettings() {
               description={t("ai.settings.baseUrlHint")}
               placeholder="http://localhost:11434/v1"
               required
+              pattern=".*\S.*"
               maxLength={MAX_AI_BASE_URL_LENGTH}
               value={current.baseUrl}
               onChange={(e) => set({ baseUrl: e.currentTarget.value })}
@@ -402,6 +411,7 @@ export function AiSettings() {
               label={t("ai.settings.model")}
               placeholder={t("ai.settings.modelPlaceholder")}
               required
+              pattern=".*\S.*"
               maxLength={MAX_AI_MODEL_LENGTH}
               value={current.model}
               onChange={(e) => set({ model: e.currentTarget.value })}
@@ -439,31 +449,28 @@ export function AiSettings() {
               onChange={(e) => set({ hints: e.currentTarget.value })}
             />
             {error && (
-              <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+              <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
                 {error.message}
               </Alert>
             )}
             {save.isSuccess && form === null && (
-              <Text size="sm" c="teal">
-                {t("ai.settings.saved")}
-              </Text>
+              <Group gap={4}>
+                <IconCheck size={16} />
+                <Text size="sm">{t("ai.settings.saved")}</Text>
+              </Group>
             )}
             {test.data &&
               (test.data.ok ? (
-                <Alert color="teal" icon={<IconCheck size={16} />}>
+                <Alert color="success" icon={<IconCheck size={16} />}>
                   {t("ai.settings.testOk")}
                 </Alert>
               ) : (
-                <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+                <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
                   {t("ai.settings.testFailed", { error: test.data.error })}
                 </Alert>
               ))}
             <Group>
-              <Button
-                type="submit"
-                loading={save.isPending}
-                disabled={!current.baseUrl.trim() || !current.model.trim()}
-              >
+              <Button type="submit" loading={save.isPending}>
                 {t("ai.settings.save")}
               </Button>
               {integration && (
@@ -498,11 +505,11 @@ export function AiSettings() {
 
         {integration &&
           (confirmDelete ? (
-            <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+            <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
               <Stack gap="sm">
                 <Text size="sm">{t("ai.settings.deleteConfirm")}</Text>
                 <Group>
-                  <Button color="red" loading={remove.isPending} onClick={() => remove.mutate()}>
+                  <Button color="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
                     {t("ai.settings.deleteReally")}
                   </Button>
                   <Button variant="default" onClick={() => setConfirmDelete(false)}>
@@ -513,7 +520,11 @@ export function AiSettings() {
             </Alert>
           ) : (
             <Group>
-              <Button variant="subtle" color="red" onClick={() => setConfirmDelete(true)}>
+              <Button
+                variant="outline"
+                leftSection={<IconTrash size={14} />}
+                onClick={() => setConfirmDelete(true)}
+              >
                 {t("ai.settings.delete")}
               </Button>
             </Group>
@@ -591,7 +602,11 @@ export function SuggestionsPage() {
         </Text>
       </div>
       {suggestions.isPending && <Loader size="sm" />}
-      {suggestions.isError && <Alert color="red">{suggestions.error.message}</Alert>}
+      {suggestions.isError && (
+        <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
+          {suggestions.error.message}
+        </Alert>
+      )}
       {suggestions.data?.length === 0 && <Text c="dimmed">{t("ai.suggestions.empty")}</Text>}
       {groups.map((group) => (
         <SuggestionGroup key={group.key} group={group} options={options} labelOf={labelOf} />
@@ -668,7 +683,7 @@ function SuggestionGroup({
       <Stack gap="xs">
         <Group gap="xs">
           <IconFolderPlus size={18} />
-          <Badge variant="light" color="violet" style={{ textTransform: "none" }}>
+          <Badge variant="light" style={{ textTransform: "none" }}>
             {t("ai.suggestions.newCategory")}
           </Badge>
         </Group>
@@ -727,7 +742,7 @@ function SuggestionGroup({
               <Tooltip label={t("ai.suggestions.accept")}>
                 <ActionIcon
                   variant="light"
-                  color="teal"
+                  color="success"
                   aria-label={`${t("ai.suggestions.accept")}: ${item.title}`}
                   disabled={busy || (group.kind === "new" && !name.trim())}
                   onClick={() => accept.mutate([item.bookmarkId])}
@@ -738,7 +753,6 @@ function SuggestionGroup({
               <Tooltip label={t("ai.suggestions.dismiss")}>
                 <ActionIcon
                   variant="light"
-                  color="gray"
                   aria-label={`${t("ai.suggestions.dismiss")}: ${item.title}`}
                   disabled={busy}
                   onClick={() => dismiss.mutate([item.bookmarkId])}
@@ -749,7 +763,11 @@ function SuggestionGroup({
             </Group>
           ))}
         </Stack>
-        {error && <Alert color="red">{error.message}</Alert>}
+        {error && (
+          <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
+            {error.message}
+          </Alert>
+        )}
         <Group gap="xs">
           <Button
             size="xs"

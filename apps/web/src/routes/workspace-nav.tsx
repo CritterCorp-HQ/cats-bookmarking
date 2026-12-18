@@ -11,9 +11,10 @@ import {
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import styles from "../app.module.css";
 import { useAiStatus } from "./ai.tsx";
-import { InboxBadge, useInboxCount } from "./drop.tsx";
-import { OrganizationNav } from "./organization-nav.tsx";
+import { useInboxCount } from "./drop.tsx";
+import { NavLabel, OrganizationNav } from "./organization-nav.tsx";
 import { useCurrentWorkspace } from "./workspaces.tsx";
 
 type Section = "inbox" | "import" | "suggestions" | "members" | "settings";
@@ -22,6 +23,7 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
   const { t } = useTranslation();
   // Subscribes to navigation; reading `router.state` directly wouldn't re-render the links.
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const hasSearch = useRouterState({ select: (state) => Boolean(state.location.searchStr) });
   const canEdit = useCurrentWorkspace()?.role !== "viewer";
   const inboxCount = useInboxCount(workspaceId, canEdit).data;
   const ai = useAiStatus();
@@ -34,17 +36,16 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
     icon: ReactNode,
     to: "/workspaces/$workspaceId" | `/workspaces/$workspaceId/${Section}`,
     active: boolean,
-    right?: ReactNode,
+    count?: number,
   ) => (
     <NavLink
       renderRoot={(props) => (
         <Link to={to} params={{ workspaceId }} activeOptions={{ exact: true }} {...props} />
       )}
-      label={label}
+      label={count === undefined ? label : <NavLabel name={label} count={count} />}
       leftSection={icon}
-      rightSection={right}
       active={active}
-      style={{ borderRadius: "var(--mantine-radius-sm)" }}
+      className={styles.nav}
     />
   );
   const icon = (Icon: typeof IconSettings) => <Icon size={18} stroke={1.5} />;
@@ -54,12 +55,8 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
       <Title order={4} px="sm" mb={4} lineClamp={2}>
         {name}
       </Title>
-      {link(
-        t("workspace.bookmarks"),
-        icon(IconBookmarks),
-        "/workspaces/$workspaceId",
-        overviewActive,
-      )}
+      {(!overviewActive || hasSearch) &&
+        link(t("workspace.bookmarks"), icon(IconBookmarks), "/workspaces/$workspaceId", false)}
       {(overviewActive || isActive("suggestions")) && (
         <OrganizationNav
           workspaceId={workspaceId}
@@ -73,7 +70,7 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
                   <IconSparkles size={16} stroke={1.5} />,
                   "/workspaces/$workspaceId/suggestions",
                   isActive("suggestions"),
-                  <InboxBadge count={ai.suggestions} />,
+                  ai.suggestions,
                 )
               : null
           }
@@ -85,7 +82,7 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
           icon(IconInbox),
           "/workspaces/$workspaceId/inbox",
           isActive("inbox"),
-          <InboxBadge count={inboxCount} />,
+          inboxCount,
         )}
       {canEdit &&
         link(
