@@ -13,7 +13,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { IconAlertTriangle, IconBan, IconCheck, IconX } from "@tabler/icons-react";
+import { IconAlertTriangle, IconBan, IconCheck, IconTrash, IconX } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -232,8 +232,8 @@ export function UsersPage() {
                             )}
                             <Button
                               size="xs"
-                              variant="light"
-                              color="danger"
+                              variant="outline"
+                              leftSection={<IconTrash size={14} />}
                               onClick={() => {
                                 remove.reset();
                                 setDialog({ kind: "delete", user });

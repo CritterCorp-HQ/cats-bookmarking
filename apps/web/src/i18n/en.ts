@@ -3,6 +3,12 @@ import type { Translation } from "./de.ts";
 /** Typed against the German source: a missing or extra key is a compile error. */
 export const en: Translation = {
   common: {
+    missing: "Page not found.",
+    failed: "This page couldn’t load.",
+    home: "Go home",
+    intro: "Sign in to open your bookmarks.",
+    enterUrl: "Enter a link",
+
     appName: "CATS",
     tagline: "CATS has taken all your bookmarks.",
     language: "Language",

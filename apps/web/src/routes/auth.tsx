@@ -245,6 +245,7 @@ export function LoginPage({ redirect }: { redirect: string | undefined }) {
   return (
     <Stack gap="md">
       <Title order={2}>{t("auth.loginTitle")}</Title>
+      <Text>{t("common.intro")}</Text>
       <SignInForm
         submitLabel={t("auth.loginSubmit")}
         onSignedIn={async () => {

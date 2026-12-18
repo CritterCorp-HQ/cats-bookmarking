@@ -3,17 +3,18 @@ import {
   AppShell,
   Box,
   Burger,
-  Container,
+  Button,
   Drawer,
   Group,
   Image,
   Indicator,
   Menu,
-  Paper,
+  Stack,
   Title,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
+  IconArrowUp,
   IconBuildingCommunity,
   IconCheck,
   IconChevronRight,
@@ -39,6 +40,10 @@ import {
 } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import styles from "./app.module.css";
+import drop from "./assets/illustrations/drop.png";
+import login from "./assets/illustrations/login.png";
+import missing from "./assets/illustrations/not-found.png";
 import { LanguageMenu, LanguageSubMenu } from "./language-menu.tsx";
 import { readLastWorkspace, rememberWorkspace } from "./last-workspace.ts";
 import { queryClient } from "./query-client.ts";
@@ -56,6 +61,7 @@ import { fetchSystem, systemQueryKey, updateAvailable } from "./routes/system-qu
 import { UsersPage } from "./routes/users.tsx";
 import { WorkspaceNav } from "./routes/workspace-nav.tsx";
 import { WorkspaceLayout, WorkspaceSettingsPage, WorkspacesPage } from "./routes/workspaces.tsx";
+import { Scene } from "./scene.tsx";
 import { meQuery, safeRedirect, setupQuery, signOut } from "./session.ts";
 
 /** Whether an update is available (the updater checks hourly); only the owner may ask. */
@@ -71,8 +77,26 @@ function useUpdateAvailable(enabled: boolean) {
   return updateAvailable(system.data);
 }
 
-const rootRoute = createRootRoute({ component: () => <Outlet /> });
+const rootRoute = createRootRoute({
+  notFoundComponent: () => <MissingPage />,
+  errorComponent: () => <MissingPage error />,
+  component: () => <Outlet />,
+});
 
+function MissingPage({ error = false }: { error?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <Scene art={missing}>
+      <Stack align="flex-start">
+        <AppTitle />
+        <Title>{t(error ? "common.failed" : "common.missing")}</Title>
+        <Button component="a" href="/">
+          {t("common.home")}
+        </Button>
+      </Stack>
+    </Scene>
+  );
+}
 function AppTitle() {
   const { t } = useTranslation();
   return (
@@ -86,19 +110,16 @@ function AppTitle() {
 // --- Public pages (no session): first-run setup, login, invitations ---------------
 
 function PublicLayout() {
-  const { t } = useTranslation();
+  const dropPage = useRouterState({ select: (s) => s.location.pathname.startsWith("/drop/") });
   return (
     <Box mih="100vh">
-      <Group justify="space-between" p="md">
-        <Title order={4}>{t("common.appName")}</Title>
+      <Group className={styles.header} justify="space-between" p="sm">
+        <AppTitle />
         <LanguageMenu />
       </Group>
-      <Container size={460} pb="xl">
-        <Image src="/logo.png" alt="" w={180} h={180} mx="auto" mb="lg" />
-        <Paper withBorder p="xl" radius="md">
-          <Outlet />
-        </Paper>
-      </Container>
+      <Scene art={dropPage ? drop : login}>
+        <Outlet />
+      </Scene>
     </Box>
   );
 }
@@ -167,8 +188,8 @@ function AppLayout() {
   useEffect(() => nav.close(), [pathname]);
 
   return (
-    <AppShell header={{ height: 56 }} padding="md">
-      <AppShell.Header>
+    <AppShell className={styles.shell} header={{ height: 56 }} padding="md">
+      <AppShell.Header className={styles.header}>
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group gap="sm" wrap="nowrap">
             {currentWorkspace && (
@@ -196,7 +217,12 @@ function AppLayout() {
                       available ? `${user.name} – ${t("system.updates.indicator")}` : user.name
                     }
                   >
-                    <Indicator color="success" size={8} offset={2} disabled={!available}>
+                    <Indicator
+                      color="success"
+                      size={16}
+                      label={<IconArrowUp size={14} color="var(--cc-ink)" />}
+                      disabled={!available}
+                    >
                       <IconUser size={20} stroke={1.5} style={{ display: "block" }} />
                     </Indicator>
                   </Anchor>
@@ -268,7 +294,7 @@ function AppLayout() {
                       leftSection={<IconSettings size={14} />}
                       rightSection={
                         available ? (
-                          <Box w={8} h={8} bg="success" style={{ borderRadius: "50%" }} />
+                          <IconArrowUp size={16} aria-label={t("system.updates.indicator")} />
                         ) : null
                       }
                     >

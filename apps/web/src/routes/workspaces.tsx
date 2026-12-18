@@ -12,7 +12,7 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { IconAlertTriangle } from "@tabler/icons-react";
+import { IconAlertTriangle, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
@@ -125,7 +125,16 @@ export function WorkspaceLayout() {
   // The navigation scrolls with the page: one scroll position, not two.
   return (
     <Flex gap="xl" align="flex-start" maw={1500} mx="auto">
-      <Box w={260} visibleFrom="sm" style={{ flexShrink: 0 }}>
+      <Box
+        w={260}
+        visibleFrom="sm"
+        style={{
+          flexShrink: 0,
+          borderRight: "var(--cc-rule)",
+          paddingRight: 12,
+          minHeight: "calc(100dvh - 90px)",
+        }}
+      >
         <WorkspaceNav workspaceId={workspaceId} name={workspace.name} />
       </Box>
       <Box style={{ flex: 1, minWidth: 0 }}>
@@ -221,7 +230,11 @@ export function WorkspaceSettingsPage() {
               </Alert>
             ) : (
               <Group>
-                <Button variant="subtle" color="danger" onClick={() => setConfirmDelete(true)}>
+                <Button
+                  variant="outline"
+                  leftSection={<IconTrash size={14} />}
+                  onClick={() => setConfirmDelete(true)}
+                >
                   {t("workspace.delete")}
                 </Button>
               </Group>

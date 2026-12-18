@@ -146,8 +146,7 @@ export function BulkBar({
           )}
           <Button
             size="xs"
-            variant="light"
-            color="danger"
+            variant="outline"
             leftSection={<IconTrash size={14} />}
             onClick={() => setDialog("delete")}
           >

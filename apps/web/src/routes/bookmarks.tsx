@@ -39,13 +39,18 @@ import {
   IconRefresh,
   IconSearch,
   IconSparkles,
+  IconTrash,
   IconX,
 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api.ts";
+import styles from "../app.module.css";
+import empty from "../assets/illustrations/empty-collection.png";
+import none from "../assets/illustrations/no-results.png";
 import { useFormat } from "../i18n/format.ts";
+import { Scene } from "../scene.tsx";
 import { AiBadge, AiRunStatus, useAiStatus, useRunAi } from "./ai.tsx";
 import { BulkBar } from "./bookmarks-bulk.tsx";
 import {
@@ -113,6 +118,7 @@ export function BookmarksPage() {
   }, [bookmarks.data, bookmarks.isPlaceholderData, pages]);
 
   // What is typed is applied to the address (and so to the request) after a short pause.
+  const urlInput = useRef<HTMLInputElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState(filter.q ?? "");
   const [pause] = useDebouncedValue(typed, 250);
@@ -182,6 +188,7 @@ export function BookmarksPage() {
         <form onSubmit={submit}>
           <Group align="flex-start" wrap="nowrap" gap="xs">
             <TextInput
+              ref={urlInput}
               aria-label={t("bookmarks.urlLabel")}
               placeholder={t("bookmarks.urlPlaceholder")}
               type="text"
@@ -271,6 +278,8 @@ export function BookmarksPage() {
           {filter.tags.map((tag) => (
             <Badge
               key={tag}
+              styles={{ root: { background: "var(--tag-fill, transparent)" } }}
+              className={styles.tag}
               size="lg"
               variant="light"
               rightSection={
@@ -325,14 +334,31 @@ export function BookmarksPage() {
           {searching ? t("bookmarks.searchFailed") : t("bookmarks.loadFailed")}
         </Alert>
       )}
-      {bookmarks.isSuccess && total === 0 && searching && (
-        <Text c="dimmed">{t("bookmarks.searchNoResults", { query: filter.q })}</Text>
-      )}
-      {bookmarks.isSuccess && total === 0 && !searching && filtered && (
-        <Text c="dimmed">{t("organization.nothingMatches")}</Text>
-      )}
-      {bookmarks.isSuccess && total === 0 && !searching && !filtered && (
-        <Text c="dimmed">{canEdit ? t("bookmarks.empty") : t("bookmarks.emptyViewer")}</Text>
+      {bookmarks.isSuccess && total === 0 && (
+        <Scene compact art={searching || filtered ? none : empty}>
+          <Stack align="flex-start">
+            <Title order={3}>
+              {searching
+                ? t("bookmarks.searchNoResults", { query: filter.q })
+                : filtered
+                  ? t("organization.nothingMatches")
+                  : canEdit
+                    ? t("bookmarks.empty")
+                    : t("bookmarks.emptyViewer")}
+            </Title>
+            {searching || filtered ? (
+              <Button onClick={() => setFilter({ category: undefined, tags: [], q: undefined })}>
+                {t("organization.clearFilter")}
+              </Button>
+            ) : canEdit ? (
+              <Button onClick={() => urlInput.current?.focus()}>{t("common.enterUrl")}</Button>
+            ) : (
+              <Button component="a" href="/workspaces">
+                {t("shell.allWorkspaces")}
+              </Button>
+            )}
+          </Stack>
+        </Scene>
       )}
       <Stack gap="xs">
         {list.map((bookmark) => (
@@ -402,7 +428,7 @@ function BookmarkRow({
   const { t } = useTranslation();
   const format = useFormat();
   return (
-    <Card withBorder padding="sm" radius="md">
+    <Card className={styles.row} style={{ boxShadow: "var(--lift, none)" }} withBorder padding="sm">
       <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
         {selected !== undefined && (
           <Checkbox
@@ -413,18 +439,20 @@ function BookmarkRow({
           />
         )}
         <Stack gap={2} style={{ minWidth: 0, flex: 1 }}>
-          <Group gap="xs" wrap="nowrap">
-            {bookmark.faviconUrl && <Favicon src={bookmark.faviconUrl} />}
-            <Anchor
-              href={bookmark.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              fw={600}
-              lineClamp={2}
-              style={{ overflowWrap: "anywhere" }}
-            >
-              {bookmark.title}
-            </Anchor>
+          <Group gap="xs">
+            <Group gap="xs" wrap="nowrap" style={{ minWidth: 0, flex: "1 1 160px" }}>
+              {bookmark.faviconUrl && <Favicon src={bookmark.faviconUrl} />}
+              <Anchor
+                href={bookmark.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                fw={600}
+                lineClamp={2}
+                style={{ overflowWrap: "anywhere", minWidth: 0, flex: "0 1 auto" }}
+              >
+                {bookmark.title}
+              </Anchor>
+            </Group>
             {bookmark.duplicate && (
               <Tooltip label={t("bookmarks.duplicateHint")}>
                 <Badge
@@ -441,7 +469,12 @@ function BookmarkRow({
           <Text size="xs" c="dimmed" truncate>
             {hostOf(bookmark.url)} · {format.date(bookmark.createdAt)}
             {bookmark.createdByName ? ` · ${bookmark.createdByName}` : ""}
-            {categoryName ? ` · ${categoryName}` : ""}
+            {categoryName && (
+              <>
+                {" "}
+                · <IconFolder size={12} /> {categoryName}
+              </>
+            )}
           </Text>
           {bookmark.description && (
             <Text size="sm" lineClamp={2}>
@@ -463,6 +496,8 @@ function BookmarkRow({
               {bookmark.tags.map((tag) => (
                 <Badge
                   key={tag}
+                  styles={{ root: { background: "var(--tag-fill, transparent)" } }}
+                  className={styles.tag}
                   size="sm"
                   variant="light"
                   component="button"
@@ -726,7 +761,11 @@ function EditBookmarkModal({
             </Alert>
           ) : (
             <Group justify="space-between">
-              <Button variant="subtle" color="danger" onClick={() => setConfirmDelete(true)}>
+              <Button
+                variant="outline"
+                leftSection={<IconTrash size={14} />}
+                onClick={() => setConfirmDelete(true)}
+              >
                 {t("bookmarks.delete")}
               </Button>
               <Group gap="xs">

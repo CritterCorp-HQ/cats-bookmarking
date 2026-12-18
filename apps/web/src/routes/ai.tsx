@@ -40,6 +40,7 @@ import {
   IconPlayerPause,
   IconRefresh,
   IconSparkles,
+  IconTrash,
   IconX,
 } from "@tabler/icons-react";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -521,7 +522,11 @@ export function AiSettings() {
             </Alert>
           ) : (
             <Group>
-              <Button variant="subtle" color="danger" onClick={() => setConfirmDelete(true)}>
+              <Button
+                variant="outline"
+                leftSection={<IconTrash size={14} />}
+                onClick={() => setConfirmDelete(true)}
+              >
                 {t("ai.settings.delete")}
               </Button>
             </Group>

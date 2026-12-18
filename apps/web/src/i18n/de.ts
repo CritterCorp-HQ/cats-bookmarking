@@ -4,6 +4,12 @@
  */
 export const de = {
   common: {
+    missing: "Diese Seite gibt es nicht.",
+    failed: "Die Seite konnte nicht geladen werden.",
+    home: "Zur Startseite",
+    intro: "Melde dich an, um deine Lesezeichen zu öffnen.",
+    enterUrl: "Link einfügen",
+
     appName: "CATS",
     tagline: "CATS hat all deine Lesezeichen übernommen.",
     language: "Sprache",
@@ -113,7 +119,7 @@ export const de = {
   auth: {
     setupTitle: "Willkommen bei CATS",
     setupIntro:
-      "Lege das erste Konto an. Es wird zum Besitzer dieser Installation und kann später weitere Personen einladen. Danach ist die Registrierung geschlossen.",
+      "Lege dein Konto an. Als Besitzer kannst du weitere Personen einladen. Danach ist die Registrierung geschlossen.",
     setupSubmit: "Konto anlegen",
     loginTitle: "Anmelden",
     loginSubmit: "Anmelden",
@@ -273,7 +279,7 @@ export const de = {
     invalidTitle: "Einladung ungültig",
     invalidBody:
       "Dieser Link ist abgelaufen oder wurde schon benutzt. Bitte lass dir einen neuen schicken.",
-    summary: "{{inviter}} lädt dich in die Sammlung „{{workspace}}“ ein, als {{role}}.",
+    summary: "{{inviter}} lädt dich als {{role}} in die Sammlung „{{workspace}}“ ein.",
     onlyForEmail: "Die Einladung gilt nur für {{email}}.",
     join: "Beitreten",
     createAccount: "Konto erstellen und beitreten",

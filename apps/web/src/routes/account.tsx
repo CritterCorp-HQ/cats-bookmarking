@@ -120,8 +120,7 @@ export function AccountPage() {
                       {t("account.twoFactor.regenerate")}
                     </Button>
                     <Button
-                      variant="light"
-                      color="danger"
+                      variant="outline"
                       onClick={() => setView({ kind: "password", purpose: "disable" })}
                     >
                       {t("account.twoFactor.disable")}

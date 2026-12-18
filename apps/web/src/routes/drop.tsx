@@ -268,8 +268,7 @@ export function DropLinkSettings() {
                     {t("drop.replace")}
                   </Button>
                   <Button
-                    variant="subtle"
-                    color="danger"
+                    variant="outline"
                     loading={disable.isPending}
                     onClick={() => disable.mutate()}
                   >
@@ -395,8 +394,7 @@ export function InboxPage() {
               </Tooltip>
               <Tooltip label={t("inbox.discard")}>
                 <ActionIcon
-                  color="danger"
-                  variant="light"
+                  variant="outline"
                   aria-label={t("inbox.discard")}
                   disabled={settle.isPending}
                   onClick={() => settle.mutate({ entryId: entry.id, approve: false })}

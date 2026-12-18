@@ -261,7 +261,11 @@ function CategoryEditor({
         if (name.trim()) save.mutate();
       }}
     >
-      <Stack gap="xs" p="xs" style={{ border: "1px solid var(--mantine-color-default-border)" }}>
+      <Stack
+        gap="xs"
+        p="xs"
+        style={{ border: "var(--cc-rule)", borderRadius: "var(--cc-radius-card)" }}
+      >
         <TextInput
           label={t("organization.name")}
           required
@@ -310,8 +314,7 @@ function CategoryEditor({
         ) : (
           <Group justify="space-between">
             <Button
-              variant="subtle"
-              color="danger"
+              variant="outline"
               size="xs"
               leftSection={<IconTrash size={14} />}
               onClick={() => setConfirmDelete(true)}
@@ -418,7 +421,11 @@ function TagEditor({ tag, all, onDone }: { tag: Tag; all: Tag[]; onDone: () => v
         if (cleaned) save.mutate();
       }}
     >
-      <Stack gap="xs" p="xs" style={{ border: "1px solid var(--mantine-color-default-border)" }}>
+      <Stack
+        gap="xs"
+        p="xs"
+        style={{ border: "var(--cc-rule)", borderRadius: "var(--cc-radius-card)" }}
+      >
         <TextInput
           label={t("organization.name")}
           required
@@ -456,8 +463,7 @@ function TagEditor({ tag, all, onDone }: { tag: Tag; all: Tag[]; onDone: () => v
         ) : (
           <Group justify="space-between">
             <Button
-              variant="subtle"
-              color="danger"
+              variant="outline"
               size="xs"
               leftSection={<IconTrash size={14} />}
               onClick={() => setConfirmDelete(true)}

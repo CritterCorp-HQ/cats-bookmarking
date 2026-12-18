@@ -133,8 +133,7 @@ export function MembersPage() {
                     {(isOwner || isMe) && (
                       <Tooltip label={isMe ? t("members.leave") : t("members.remove")}>
                         <ActionIcon
-                          variant="subtle"
-                          color="danger"
+                          variant="outline"
                           aria-label={isMe ? t("members.leave") : t("members.remove")}
                           loading={
                             removeMember.isPending && removeMember.variables === member.userId
@@ -290,8 +289,7 @@ function Invitations({ workspaceId }: { workspaceId: string }) {
                 </Text>
                 <Button
                   size="compact-sm"
-                  variant="subtle"
-                  color="danger"
+                  variant="outline"
                   loading={revoke.isPending && revoke.variables === invitation.id}
                   onClick={() => revoke.mutate(invitation.id)}
                 >

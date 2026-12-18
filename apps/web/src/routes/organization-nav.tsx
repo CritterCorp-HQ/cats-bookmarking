@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import styles from "../app.module.css";
 import {
   type CategoryEntry,
   categoryTree,
@@ -16,8 +17,6 @@ import {
 } from "./organization.ts";
 import { CategoriesModal, TagsModal } from "./organization-manage.tsx";
 
-const rowStyle = { borderRadius: "var(--mantine-radius-sm)" };
-
 /** A name with its count at the right. */
 function Labeled({ name, count }: { name: string; count: number | undefined }) {
   return (
@@ -26,7 +25,7 @@ function Labeled({ name, count }: { name: string; count: number | undefined }) {
         {name}
       </Text>
       {count !== undefined && (
-        <Text size="xs" c="dimmed">
+        <Text size="xs" style={{ fontVariantNumeric: "tabular-nums" }}>
           {count}
         </Text>
       )}
@@ -80,7 +79,7 @@ export function OrganizationNav({
       label={label}
       leftSection={icon}
       active={onOverview && active}
-      style={rowStyle}
+      className={styles.nav}
     />
   );
   const withTags = (category?: string) => ({
@@ -177,7 +176,7 @@ export function OrganizationNav({
               )}
               label={<Labeled name={tag.name} count={tag.bookmarkCount} />}
               active={onOverview && active}
-              style={rowStyle}
+              className={styles.nav}
             />
           );
         })}

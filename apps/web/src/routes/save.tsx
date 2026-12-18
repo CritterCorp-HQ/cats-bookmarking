@@ -64,7 +64,9 @@ export function SavePage({ search }: { search: SaveSearch }) {
   return (
     <Box maw={520} mx="auto" p="md">
       <Stack gap="md">
-        <Title order={3}>{t("save.title")}</Title>
+        <Title pb="xs" style={{ borderBottom: "var(--cc-rule)" }} order={3}>
+          {t("save.title")}
+        </Title>
         {me.data && !chosen ? (
           <Alert color="warning" icon={<IconAlertTriangle size={16} />}>
             {t("save.noWorkspace")}
