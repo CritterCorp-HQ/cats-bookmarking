@@ -38,5 +38,5 @@ don't matter. The UI quality is the whole point of the project (see vision).
 
 - No Node rendering server; the API process serves everything.
 - We follow Mantine's look and conventions instead of fighting them; the theme lives in
-  `apps/web/src/theme.ts`.
+  `@crittercorp/brand` (ADR 0112).
 - Largest ecosystem for complex UI components (data grids, virtualization, drag and drop).
