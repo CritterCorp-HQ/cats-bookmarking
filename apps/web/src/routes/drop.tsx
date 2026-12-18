@@ -6,7 +6,6 @@ import { MAX_BOOKMARK_URL_LENGTH, MAX_DROP_NOTE_LENGTH } from "@cats-bookmarking
 import {
   ActionIcon,
   Alert,
-  Badge,
   Button,
   Card,
   CopyButton,
@@ -120,6 +119,7 @@ export function DropForm({ token }: { token: string }) {
             label={t("drop.url")}
             placeholder="https://"
             required
+            pattern=".*\S.*"
             autoFocus
             maxLength={MAX_BOOKMARK_URL_LENGTH}
             value={url}
@@ -132,7 +132,7 @@ export function DropForm({ token }: { token: string }) {
             value={note}
             onChange={(e) => setNote(e.currentTarget.value)}
           />
-          <Button type="submit" loading={busy} disabled={url.trim() === ""}>
+          <Button type="submit" loading={busy}>
             {t("drop.send")}
           </Button>
         </Stack>
@@ -407,14 +407,5 @@ export function InboxPage() {
         </Card>
       ))}
     </Stack>
-  );
-}
-
-export function InboxBadge({ count }: { count: number | undefined }) {
-  if (!count) return null;
-  return (
-    <Badge size="sm" circle>
-      {count}
-    </Badge>
   );
 }

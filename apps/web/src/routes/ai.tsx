@@ -119,7 +119,7 @@ export function AiBadge() {
     <Tooltip label={t("ai.badgeHint")}>
       <Badge
         component="span"
-        size="xs"
+        size="sm"
         variant="light"
         leftSection={<IconSparkles size={10} />}
         style={{ flexShrink: 0, verticalAlign: "middle" }}
@@ -384,6 +384,7 @@ export function AiSettings() {
               description={t("ai.settings.baseUrlHint")}
               placeholder="http://localhost:11434/v1"
               required
+              pattern=".*\S.*"
               maxLength={MAX_AI_BASE_URL_LENGTH}
               value={current.baseUrl}
               onChange={(e) => set({ baseUrl: e.currentTarget.value })}
@@ -410,6 +411,7 @@ export function AiSettings() {
               label={t("ai.settings.model")}
               placeholder={t("ai.settings.modelPlaceholder")}
               required
+              pattern=".*\S.*"
               maxLength={MAX_AI_MODEL_LENGTH}
               value={current.model}
               onChange={(e) => set({ model: e.currentTarget.value })}
@@ -468,11 +470,7 @@ export function AiSettings() {
                 </Alert>
               ))}
             <Group>
-              <Button
-                type="submit"
-                loading={save.isPending}
-                disabled={!current.baseUrl.trim() || !current.model.trim()}
-              >
+              <Button type="submit" loading={save.isPending}>
                 {t("ai.settings.save")}
               </Button>
               {integration && (

@@ -18,7 +18,7 @@ import {
 import { CategoriesModal, TagsModal } from "./organization-manage.tsx";
 
 /** A name with its count at the right. */
-function Labeled({ name, count }: { name: string; count: number | undefined }) {
+export function NavLabel({ name, count }: { name: string; count: number | undefined }) {
   return (
     <Group justify="space-between" wrap="nowrap" gap="xs">
       <Text size="sm" truncate>
@@ -92,7 +92,7 @@ export function OrganizationNav({
     <Box key={node.id}>
       {link(
         node.id,
-        <Labeled name={node.name} count={node.total} />,
+        <NavLabel name={node.name} count={node.total} />,
         <IconFolder size={16} stroke={1.5} />,
         withTags(node.id),
         filter.category === node.id,
@@ -128,14 +128,14 @@ export function OrganizationNav({
       <Box>
         {link(
           "all",
-          <Labeled name={t("organization.all")} count={counts.data?.all} />,
+          <NavLabel name={t("organization.all")} count={counts.data?.all} />,
           <IconStack2 size={16} stroke={1.5} />,
           withTags(),
           filter.category === undefined,
         )}
         {link(
           "inbox",
-          <Labeled name={t("organization.inbox")} count={counts.data?.inbox} />,
+          <NavLabel name={t("organization.inbox")} count={counts.data?.inbox} />,
           <IconInbox size={16} stroke={1.5} />,
           withTags(INBOX),
           filter.category === INBOX,
@@ -174,7 +174,7 @@ export function OrganizationNav({
                   {...props}
                 />
               )}
-              label={<Labeled name={tag.name} count={tag.bookmarkCount} />}
+              label={<NavLabel name={tag.name} count={tag.bookmarkCount} />}
               active={onOverview && active}
               className={styles.nav}
             />

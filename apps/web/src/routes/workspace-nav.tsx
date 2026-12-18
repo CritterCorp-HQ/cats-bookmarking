@@ -13,8 +13,8 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import styles from "../app.module.css";
 import { useAiStatus } from "./ai.tsx";
-import { InboxBadge, useInboxCount } from "./drop.tsx";
-import { OrganizationNav } from "./organization-nav.tsx";
+import { useInboxCount } from "./drop.tsx";
+import { NavLabel, OrganizationNav } from "./organization-nav.tsx";
 import { useCurrentWorkspace } from "./workspaces.tsx";
 
 type Section = "inbox" | "import" | "suggestions" | "members" | "settings";
@@ -36,15 +36,14 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
     icon: ReactNode,
     to: "/workspaces/$workspaceId" | `/workspaces/$workspaceId/${Section}`,
     active: boolean,
-    right?: ReactNode,
+    count?: number,
   ) => (
     <NavLink
       renderRoot={(props) => (
         <Link to={to} params={{ workspaceId }} activeOptions={{ exact: true }} {...props} />
       )}
-      label={label}
+      label={count === undefined ? label : <NavLabel name={label} count={count} />}
       leftSection={icon}
-      rightSection={right}
       active={active}
       className={styles.nav}
     />
@@ -71,7 +70,7 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
                   <IconSparkles size={16} stroke={1.5} />,
                   "/workspaces/$workspaceId/suggestions",
                   isActive("suggestions"),
-                  <InboxBadge count={ai.suggestions} />,
+                  ai.suggestions,
                 )
               : null
           }
@@ -83,7 +82,7 @@ export function WorkspaceNav({ workspaceId, name }: { workspaceId: string; name:
           icon(IconInbox),
           "/workspaces/$workspaceId/inbox",
           isActive("inbox"),
-          <InboxBadge count={inboxCount} />,
+          inboxCount,
         )}
       {canEdit &&
         link(

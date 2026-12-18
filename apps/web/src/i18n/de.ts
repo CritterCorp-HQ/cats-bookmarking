@@ -378,6 +378,7 @@ export const de = {
       tooMany: "Das sind zu viele Adressen auf einmal (höchstens {{max}}).",
       submit_one: "1 Adresse importieren",
       submit_other: "{{count}} Adressen importieren",
+      empty: "Füge mindestens einen Link ein.",
       submitEmpty: "Importieren",
       imported_one: "1 Lesezeichen wurde importiert.",
       imported_other: "{{count}} Lesezeichen wurden importiert.",

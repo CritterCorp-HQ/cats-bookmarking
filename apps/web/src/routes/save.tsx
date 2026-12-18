@@ -158,6 +158,7 @@ function SaveForm({
           autoCorrect="off"
           spellCheck={false}
           required
+          pattern=".*\S.*"
           maxLength={MAX_BOOKMARK_URL_LENGTH}
           value={url}
           onChange={(e) => {
@@ -215,7 +216,7 @@ function SaveForm({
           <Text size="xs" c="dimmed">
             {t("save.hint")}
           </Text>
-          <Button type="submit" loading={save.isPending} disabled={!url.trim()}>
+          <Button type="submit" loading={save.isPending}>
             {t("save.save")}
           </Button>
         </Group>

@@ -373,6 +373,7 @@ export const en: Translation = {
       tooMany: "That is too many addresses at once (at most {{max}}).",
       submit_one: "Import 1 address",
       submit_other: "Import {{count}} addresses",
+      empty: "Enter at least one link.",
       submitEmpty: "Import",
       imported_one: "1 bookmark was imported.",
       imported_other: "{{count}} bookmarks were imported.",

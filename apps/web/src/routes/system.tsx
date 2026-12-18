@@ -416,7 +416,7 @@ function ChangesView({ changes, channel }: { changes: Changes; channel: Channel 
             <Group gap="xs" mb="xs">
               <Title order={5}>{release.name}</Title>
               {release.prerelease && (
-                <Badge size="sm" variant="light">
+                <Badge size="sm" leftSection={<IconInfoCircle size={12} />} variant="light">
                   {t("system.updates.changes.prerelease")}
                 </Badge>
               )}
@@ -524,9 +524,17 @@ function StateBadge({ status }: { status: UpdaterStatus }) {
   const { t } = useTranslation();
   switch (status.state) {
     case "checking":
-      return <Badge variant="light">{t("system.state.checking")}</Badge>;
+      return (
+        <Badge leftSection={<Loader size={10} />} variant="light">
+          {t("system.state.checking")}
+        </Badge>
+      );
     case "updating":
-      return <Badge variant="light">{t("system.state.updating")}</Badge>;
+      return (
+        <Badge leftSection={<Loader size={10} />} variant="light">
+          {t("system.state.updating")}
+        </Badge>
+      );
     case "failed":
       return (
         <Badge color="danger" leftSection={<IconAlertTriangle size={12} />}>

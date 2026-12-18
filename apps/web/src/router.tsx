@@ -188,7 +188,7 @@ function AppLayout() {
   useEffect(() => nav.close(), [pathname]);
 
   return (
-    <AppShell className={styles.shell} header={{ height: 56 }} padding="md">
+    <AppShell header={{ height: 56 }} padding="md">
       <AppShell.Header className={styles.header}>
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group gap="sm" wrap="nowrap">

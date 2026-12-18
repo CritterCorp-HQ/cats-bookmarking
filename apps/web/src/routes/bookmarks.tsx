@@ -6,6 +6,7 @@ import {
   MAX_BOOKMARK_URL_LENGTH,
   MAX_TAG_NAME_LENGTH,
   MAX_TAGS_PER_BOOKMARK,
+  parseBookmarkUrl,
   safeImageUrl,
   tagKey,
 } from "@cats-bookmarking/core";
@@ -118,6 +119,7 @@ export function BookmarksPage() {
   }, [bookmarks.data, bookmarks.isPlaceholderData, pages]);
 
   // What is typed is applied to the address (and so to the request) after a short pause.
+  const [invalidUrl, setInvalidUrl] = useState(false);
   const urlInput = useRef<HTMLInputElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState(filter.q ?? "");
@@ -156,7 +158,12 @@ export function BookmarksPage() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (url.trim()) add.mutate(url);
+    if (!parseBookmarkUrl(url)) {
+      setInvalidUrl(true);
+      urlInput.current?.focus();
+      return;
+    }
+    add.mutate(url);
   };
 
   if (!workspace) return null;
@@ -200,17 +207,15 @@ export function BookmarksPage() {
               value={url}
               onChange={(e) => {
                 setUrl(e.currentTarget.value);
+                setInvalidUrl(false);
                 if (add.isError) add.reset();
               }}
-              error={add.isError ? add.error.message : undefined}
+              error={
+                invalidUrl ? t("bookmarks.invalidUrl") : add.isError ? add.error.message : undefined
+              }
               style={{ flex: 1 }}
             />
-            <Button
-              type="submit"
-              leftSection={<IconPlus size={16} />}
-              loading={add.isPending}
-              disabled={!url.trim()}
-            >
+            <Button type="submit" leftSection={<IconPlus size={16} />} loading={add.isPending}>
               {t("bookmarks.add")}
             </Button>
           </Group>
@@ -640,6 +645,7 @@ function EditBookmarkModal({
           <TextInput
             label={t("bookmarks.url")}
             required
+            pattern=".*\S.*"
             maxLength={MAX_BOOKMARK_URL_LENGTH}
             value={url}
             onChange={(e) => setUrl(e.currentTarget.value)}
@@ -772,7 +778,7 @@ function EditBookmarkModal({
                 <Button variant="default" onClick={onClose}>
                   {t("workspace.cancel")}
                 </Button>
-                <Button type="submit" loading={save.isPending} disabled={!url.trim()}>
+                <Button type="submit" loading={save.isPending}>
                   {t("workspace.save")}
                 </Button>
               </Group>

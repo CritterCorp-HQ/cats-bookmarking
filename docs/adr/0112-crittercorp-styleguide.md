@@ -37,10 +37,27 @@ styleguide is published as a site only; there is no npm package yet.
 - **The `--cc-*` custom properties** (palette, roles, spacing, radius) come from the `css` string
   exported by `brand/tokens.ts`, injected once as a `<style>` element in `main.tsx`, so CSS modules
   can use them.
-- **One local addition:** Mantine's `dimmed` text color is set to ink at 70 %
-  (`cssVariablesResolver` in `apps/web/src/theme.ts`), because the default grey misses AA contrast
-  on paper.
 - The German UI addresses the user with "du" (styleguide voice rules).
+
+## Local additions
+
+These overrides in `apps/web/src/theme.ts` and `theme.module.css` are candidates to upstream
+into the styleguide. Review them when syncing the vendored files.
+
+- A warm light-mode gray scale runs from paper toward ink. This covers residual neutrals such
+  as skeletons, table stripes and hover rows, progress tracks and segmented controls.
+- Secondary text uses 70% ink and placeholders use 65% ink on paper for AA contrast. Error
+  fields use solid ink placeholders on their status background.
+- Default borders are ink and default hover fills use the app accent. Action icons, close
+  buttons, navigation links and tabs use accent hover feedback with ink text.
+- Input pills use rounded paper with ink outlines. Chips use the accent for selection.
+  Badges default to small sentence case with normal tracking.
+- Switches use paper and ink with an ink rule, reversing track and thumb when checked.
+- Popovers, menus, hover cards and comboboxes use the lifted paper panel with a hard shadow.
+  Menu and combobox options use accent highlighting for selection and interaction.
+- Modals keep 24 px above and below their scrollable content.
+- Dividers and tab rules use 2 px ink. Code uses a warm background, keyboard keys have an ink
+  outline and tables use tabular figures.
 
 ## Consequences
 

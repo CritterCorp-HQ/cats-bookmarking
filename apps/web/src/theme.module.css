@@ -1,0 +1,52 @@
+.badge.badge {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.track.track {
+  border: var(--cc-rule);
+  background: var(--cc-paper);
+  color: var(--cc-ink);
+}
+.thumb.thumb {
+  background: var(--cc-ink);
+  border: 0;
+}
+input:checked + .track.track {
+  background: var(--cc-ink);
+  color: var(--cc-paper);
+}
+input:checked + .track .thumb {
+  background: var(--cc-paper);
+}
+input:disabled + .track.track {
+  opacity: 0.55;
+}
+.chip.chip {
+  border: var(--cc-rule);
+  color: var(--cc-ink);
+  background: var(--cc-paper);
+}
+.chip.chip[data-checked],
+.chip.chip:hover,
+.popup
+  [role="option"]:is([data-checked], [data-combobox-selected], :hover):not(
+    [data-combobox-disabled]
+  ),
+.option.option:is(
+  [data-combobox-selected],
+  [data-combobox-active],
+  [data-hovered],
+  [aria-selected="true"],
+  :hover
+):not([data-disabled]),
+.hover.hover:hover:not([data-active], [data-disabled], :disabled, [data-variant="filled"]) {
+  background: var(--cc-cats);
+  color: var(--cc-ink);
+}
+.tabs.tabs {
+  --tab-border-color: var(--cc-ink);
+  --tabs-list-border-width: 2px;
+}
+.field.field[data-error] {
+  --input-placeholder-color: var(--cc-ink);
+}

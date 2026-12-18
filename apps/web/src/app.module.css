@@ -39,13 +39,6 @@
     aspect-ratio: 5 / 4;
   }
 }
-.shell :global(.mantine-Divider-root) {
-  --divider-size: 2px;
-  --divider-color: var(--cc-ink);
-}
-.shell :global(.mantine-Table-root) {
-  font-variant-numeric: tabular-nums;
-}
 .nav.nav {
   border-radius: var(--cc-radius-pill);
   font-family: var(--cc-font-family-heading);
