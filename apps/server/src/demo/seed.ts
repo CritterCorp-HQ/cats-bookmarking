@@ -193,6 +193,9 @@ async function seedAi({
   ai: DemoAi;
   categoryFor: (path: string) => Promise<string | null>;
 }) {
+  // The demo model runs on the owner's machine; private destinations need the instance owner's
+  // approval (ADR 0110), just like on a real instance.
+  await call(owner, "PUT", "/admin/outbound", { entries: [new URL(ai.baseUrl).hostname] });
   await call(owner, "PUT", `/workspaces/${workspaceId}/ai/settings`, {
     baseUrl: ai.baseUrl,
     model: ai.model,
