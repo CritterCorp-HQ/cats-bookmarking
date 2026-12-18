@@ -66,7 +66,7 @@ export function SavePage({ search }: { search: SaveSearch }) {
       <Stack gap="md">
         <Title order={3}>{t("save.title")}</Title>
         {me.data && !chosen ? (
-          <Alert color="yellow" icon={<IconAlertTriangle size={16} />}>
+          <Alert color="warning" icon={<IconAlertTriangle size={16} />}>
             {t("save.noWorkspace")}
           </Alert>
         ) : chosen ? (
@@ -139,7 +139,7 @@ function SaveForm({
 
   if (closing) {
     return (
-      <Alert color="teal" icon={<IconCheck size={16} />} title={t("save.saved")}>
+      <Alert color="success" icon={<IconCheck size={16} />} title={t("save.saved")}>
         {t("save.closeHint")}
       </Alert>
     );
@@ -205,7 +205,7 @@ function SaveForm({
           />
         )}
         {save.isError && (
-          <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+          <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
             {save.error.message}
           </Alert>
         )}

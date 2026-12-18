@@ -24,8 +24,10 @@ Also: `verifications` (better-auth), `sign_in_attempts` (per-email backoff, no f
   `requireWorkspaceRole` scoped by that id, and checks every id the client sends against it.
 - **Calendar dates** (things that happen on a day, not at an instant) are `date` columns and
   `"YYYY-MM-DD"` strings in the API; "today" is injected (`lib/clock.ts`) so tests can pin it.
-- **Primary color**: yellow. Each app of the software suite has its own fixed primary color
-  ([ADR 0107](adr/0107-primary-color-yellow.md)); it is set once in `apps/web/src/theme.ts`.
+- **Look**: CATS follows the CritterCorp styleguide ([ADR 0112](adr/0112-crittercorp-styleguide.md)):
+  the Mantine theme is vendored in `apps/web/src/brand/` and picked in `apps/web/src/theme.ts`
+  (`themeFor("cats")`: ink as primary color, cyan accent, light only, bundled Inter and Inter
+  Tight). Status colors are the roles `success`, `warning`, `danger`, `info`, always with an icon.
 
 ## Users
 

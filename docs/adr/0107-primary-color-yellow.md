@@ -1,7 +1,10 @@
 # 0107 — Yellow is the primary color of CATS; colors are fixed across the software suite
 
-- **Status:** Accepted
+- **Status:** Superseded by [0112](0112-crittercorp-styleguide.md)
 - **Date:** 2026-12-07
+
+> Superseded by [ADR 0112](0112-crittercorp-styleguide.md): the suite colors now come from the
+> CritterCorp styleguide; the accent of CATS is cyan, the primary color is ink.
 
 ## Context
 

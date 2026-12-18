@@ -221,7 +221,6 @@ export function BookmarksPage() {
             <ActionIcon
               size="sm"
               variant="subtle"
-              color="gray"
               aria-label={t("bookmarks.searchClear")}
               onClick={() => {
                 setTyped("");
@@ -274,7 +273,6 @@ export function BookmarksPage() {
               key={tag}
               size="lg"
               variant="light"
-              color="grape"
               rightSection={
                 <ActionIcon
                   size="xs"
@@ -323,7 +321,7 @@ export function BookmarksPage() {
       )}
 
       {bookmarks.isError && (
-        <Alert color="red">
+        <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
           {searching ? t("bookmarks.searchFailed") : t("bookmarks.loadFailed")}
         </Alert>
       )}
@@ -429,7 +427,11 @@ function BookmarkRow({
             </Anchor>
             {bookmark.duplicate && (
               <Tooltip label={t("bookmarks.duplicateHint")}>
-                <Badge variant="light" color="yellow" style={{ flexShrink: 0 }}>
+                <Badge
+                  color="warning"
+                  leftSection={<IconAlertTriangle size={10} />}
+                  style={{ flexShrink: 0 }}
+                >
                   {t("bookmarks.duplicate")}
                 </Badge>
               </Tooltip>
@@ -463,7 +465,6 @@ function BookmarkRow({
                   key={tag}
                   size="sm"
                   variant="light"
-                  color="grape"
                   component="button"
                   type="button"
                   onClick={() => onTag(tag)}
@@ -477,12 +478,7 @@ function BookmarkRow({
         </Stack>
         {bookmark.imageUrl && <PreviewImage src={bookmark.imageUrl} />}
         {onEdit && (
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            onClick={onEdit}
-            aria-label={t("bookmarks.edit")}
-          >
+          <ActionIcon variant="subtle" onClick={onEdit} aria-label={t("bookmarks.edit")}>
             <IconPencil size={18} />
           </ActionIcon>
         )}
@@ -685,7 +681,6 @@ function EditBookmarkModal({
               <Tooltip label={t("ai.runHint")} multiline w={300}>
                 <Button
                   variant="light"
-                  color="violet"
                   size="xs"
                   leftSection={<IconSparkles size={14} />}
                   loading={runAi.isPending}
@@ -703,21 +698,24 @@ function EditBookmarkModal({
             </Text>
           )}
           {bookmark.aiStatus === "failed" && (
-            <Text size="xs" c="red" style={{ overflowWrap: "anywhere" }}>
-              {t("ai.failedHint", { error: bookmark.aiError ?? "" })}
-            </Text>
+            <Group gap={4} wrap="nowrap" align="flex-start">
+              <IconAlertTriangle size={14} style={{ flexShrink: 0 }} />
+              <Text size="xs" style={{ overflowWrap: "anywhere" }}>
+                {t("ai.failedHint", { error: bookmark.aiError ?? "" })}
+              </Text>
+            </Group>
           )}
           {error && (
-            <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+            <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
               {error.message}
             </Alert>
           )}
           {confirmDelete ? (
-            <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+            <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
               <Stack gap="sm">
                 <Text size="sm">{t("bookmarks.deleteConfirm")}</Text>
                 <Group>
-                  <Button color="red" loading={remove.isPending} onClick={() => remove.mutate()}>
+                  <Button color="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
                     {t("bookmarks.deleteReally")}
                   </Button>
                   <Button variant="default" onClick={() => setConfirmDelete(false)}>
@@ -728,7 +726,7 @@ function EditBookmarkModal({
             </Alert>
           ) : (
             <Group justify="space-between">
-              <Button variant="subtle" color="red" onClick={() => setConfirmDelete(true)}>
+              <Button variant="subtle" color="danger" onClick={() => setConfirmDelete(true)}>
                 {t("bookmarks.delete")}
               </Button>
               <Group gap="xs">

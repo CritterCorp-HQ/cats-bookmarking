@@ -113,7 +113,6 @@ export function OrganizationNav({
         <Tooltip label={t("organization.manage")}>
           <ActionIcon
             variant="subtle"
-            color="gray"
             size="sm"
             aria-label={`${title}: ${t("organization.manage")}`}
             onClick={() => setManaging(action)}

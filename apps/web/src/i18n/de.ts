@@ -566,8 +566,8 @@ export const de = {
     parent: "Liegt in",
     topLevel: "Oberste Ebene",
     deleteConfirm: "Die Kategorie „{{name}}“ wird gelöscht.",
-    deleteSubcategories_one: "Ihre Unterkategorie wird mitgelöscht.",
-    deleteSubcategories_other: "Ihre {{count}} Unterkategorien werden mitgelöscht.",
+    deleteSubcategories_one: "Die Unterkategorie wird mitgelöscht.",
+    deleteSubcategories_other: "Die {{count}} Unterkategorien werden mitgelöscht.",
     deleteBookmarks_one:
       "Das Lesezeichen darin wird nicht gelöscht, sondern landet unter „Unsortiert“.",
     deleteBookmarks_other:

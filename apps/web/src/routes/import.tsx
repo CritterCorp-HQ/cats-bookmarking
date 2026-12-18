@@ -88,13 +88,13 @@ function UrlListImport() {
             styles={{ input: { fontFamily: "var(--mantine-font-family-monospace)" } }}
           />
           {run.isError && (
-            <Alert color="red" icon={<IconAlertTriangle size={16} />}>
+            <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
               {run.error.message}
             </Alert>
           )}
           {result && (
             <Alert
-              color={result.imported > 0 ? "teal" : "orange"}
+              color={result.imported > 0 ? "success" : "warning"}
               icon={result.imported > 0 ? <IconCheck size={16} /> : <IconAlertTriangle size={16} />}
             >
               <Stack gap="xs">

@@ -12,7 +12,14 @@ import {
   TagsInput,
   Text,
 } from "@mantine/core";
-import { IconSparkles, IconTag, IconTagOff, IconTrash, IconX } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconSparkles,
+  IconTag,
+  IconTagOff,
+  IconTrash,
+  IconX,
+} from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -130,7 +137,6 @@ export function BulkBar({
             <Button
               size="xs"
               variant="light"
-              color="violet"
               leftSection={<IconSparkles size={14} />}
               loading={runAi.isPending}
               onClick={() => runAi.mutate(ids)}
@@ -141,27 +147,23 @@ export function BulkBar({
           <Button
             size="xs"
             variant="light"
-            color="red"
+            color="danger"
             leftSection={<IconTrash size={14} />}
             onClick={() => setDialog("delete")}
           >
             {t("bookmarks.delete")}
           </Button>
-          <Button
-            size="xs"
-            variant="subtle"
-            color="gray"
-            leftSection={<IconX size={14} />}
-            onClick={onClear}
-          >
+          <Button size="xs" variant="subtle" leftSection={<IconX size={14} />} onClick={onClear}>
             {t("organization.bulk.clear")}
           </Button>
         </Group>
-        {error && dialog === null && <Alert color="red">{error.message}</Alert>}
+        {error && dialog === null && (
+          <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
+            {error.message}
+          </Alert>
+        )}
         {runAi.data && !runAi.isPending && (
-          <Text size="sm" c="violet">
-            {t("ai.bulkQueued", { count: runAi.data.queued })}
-          </Text>
+          <Text size="sm">{t("ai.bulkQueued", { count: runAi.data.queued })}</Text>
         )}
       </Stack>
 
@@ -181,7 +183,11 @@ export function BulkBar({
             maxLength={MAX_TAG_NAME_LENGTH}
             splitChars={[","]}
           />
-          {error && <Alert color="red">{error.message}</Alert>}
+          {error && (
+            <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
+              {error.message}
+            </Alert>
+          )}
           <Group justify="flex-end">
             <Button variant="default" onClick={close}>
               {t("workspace.cancel")}
@@ -210,7 +216,11 @@ export function BulkBar({
             onChange={setChosen}
             searchable
           />
-          {error && <Alert color="red">{error.message}</Alert>}
+          {error && (
+            <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
+              {error.message}
+            </Alert>
+          )}
           <Group justify="flex-end">
             <Button variant="default" onClick={close}>
               {t("workspace.cancel")}
@@ -229,12 +239,16 @@ export function BulkBar({
       <Modal opened={dialog === "delete"} onClose={close} title={t("bookmarks.delete")}>
         <Stack gap="sm">
           <Text size="sm">{t("organization.bulk.deleteConfirm", { count: ids.length })}</Text>
-          {error && <Alert color="red">{error.message}</Alert>}
+          {error && (
+            <Alert color="danger" icon={<IconAlertTriangle size={16} />}>
+              {error.message}
+            </Alert>
+          )}
           <Group justify="flex-end">
             <Button variant="default" onClick={close}>
               {t("workspace.cancel")}
             </Button>
-            <Button color="red" loading={remove.isPending} onClick={() => remove.mutate()}>
+            <Button color="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
               {t("bookmarks.deleteReally")}
             </Button>
           </Group>
