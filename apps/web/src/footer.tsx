@@ -7,6 +7,9 @@ import styles from "./app.module.css";
 /** The app's source code (open source, CritterCorp organization). */
 export const REPOSITORY_URL = "https://github.com/CritterCorp-HQ/cats-bookmarking";
 
+/** The CritterCorp website (not live yet; the footer links to its stable URL). */
+export const CRITTERCORP_URL = "https://crittercorp.app";
+
 /** The running version, so bug reports can name it. `/api/health` needs no session. */
 function useVersion() {
   return useQuery({
@@ -27,6 +30,9 @@ export function Footer() {
     <Group className={styles.footer} component="footer" justify="center" gap="md" p="sm">
       <Anchor href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer" size="sm">
         {t("footer.source")}
+      </Anchor>
+      <Anchor href={CRITTERCORP_URL} target="_blank" rel="noopener noreferrer" size="sm">
+        {t("footer.crittercorp")}
       </Anchor>
       {version && (
         <Text size="sm" c="dimmed">
