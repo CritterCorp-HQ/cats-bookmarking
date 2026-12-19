@@ -1,5 +1,6 @@
 export * from "./address.ts";
 export * from "./ai.ts";
+export * from "./app.ts";
 export * from "./bookmark.ts";
 export * from "./bookmarklet.ts";
 export * from "./organization.ts";
