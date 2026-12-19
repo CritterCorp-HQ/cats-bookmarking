@@ -23,9 +23,10 @@ describe("seedDemo", () => {
   it("loads the data set through the API", async () => {
     const { client } = createTestApp(database.db, { today: () => TODAY });
     const dataset = demoDataset({ today: TODAY });
-    expect(await seedDemo({ db: database.db, client, dataset, today: TODAY })).toEqual({
-      workspaces: 2,
-    });
+    // Explicit: the test app shares workspaces, whatever mode the app is in.
+    expect(
+      await seedDemo({ db: database.db, client, dataset, today: TODAY, singlePerson: false }),
+    ).toEqual({ workspaces: 2 });
 
     const owner = client();
     await owner.post("/auth/sign-in/email", dataset.owner);
@@ -54,5 +55,18 @@ describe("seedDemo", () => {
     expect(bookmarks[0]?.title).toBe("tagesschau.de");
     expect(bookmarks[0]?.createdByName).toBe(dataset.partner.name);
     expect(bookmarks.filter((b) => b.duplicate).length).toBeGreaterThan(0);
+  });
+
+  it("loads only the owner and the main workspace in single-person mode", async () => {
+    const { client } = createTestApp(database.db, { today: () => TODAY, singlePerson: true });
+    const dataset = demoDataset({ today: TODAY });
+    expect(
+      await seedDemo({ db: database.db, client, dataset, today: TODAY, singlePerson: true }),
+    ).toEqual({ workspaces: 1 });
+
+    const owner = client();
+    await owner.post("/auth/sign-in/email", dataset.owner);
+    const me = (await (await owner.get("/me")).json()) as { workspaces: { name: string }[] };
+    expect(me.workspaces.map((w) => w.name)).toEqual([dataset.main.name]);
   });
 });

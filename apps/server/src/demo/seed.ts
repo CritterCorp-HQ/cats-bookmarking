@@ -3,6 +3,7 @@
  * so the data obeys the same rules as data a person enters. Only what the API cannot do (e.g.
  * state an import or a background job would leave) is written directly through `db`.
  */
+import { SINGLE_PERSON_MODE } from "@cats-bookmarking/core";
 import { and, eq } from "drizzle-orm";
 import type { Database } from "../db/client.ts";
 import { aiIntegrations, aiSuggestions, bookmarks } from "../db/schema.ts";
@@ -78,6 +79,7 @@ export async function seedDemo({
   client,
   dataset,
   log = () => {},
+  singlePerson = SINGLE_PERSON_MODE,
 }: {
   db: Database;
   /** A fresh, logged-out client per call (owner, partner). */
@@ -85,9 +87,37 @@ export async function seedDemo({
   dataset: DemoDataset;
   today: string;
   log?: (message: string) => void;
+  /** Single-person mode: only the owner and the main workspace (docs/platform.md). */
+  singlePerson?: boolean;
 }): Promise<SeedSummary> {
   const owner = client();
   await call(owner, "POST", "/auth/sign-up/email", dataset.owner);
+
+  if (singlePerson) {
+    // The account's workspace exists as soon as the app asks for it; the demo names it. Nobody
+    // else is there, so the data set's second person is the owner as well.
+    const me = await call<{ workspaces: { id: string }[] }>(owner, "GET", "/me");
+    const own = me.workspaces[0];
+    if (!own) throw new Error("demo seed: no workspace in single-person mode");
+    log(`workspace ${dataset.main.name}`);
+    await call(owner, "PATCH", `/workspaces/${own.id}`, { name: dataset.main.name });
+    const categories = await seedBookmarks({
+      owner,
+      partner: owner,
+      workspaceId: own.id,
+      workspace: dataset.main,
+    });
+    if (dataset.main.ai) {
+      await seedAi({
+        db,
+        owner,
+        workspaceId: own.id,
+        ai: dataset.main.ai,
+        categoryFor: categories,
+      });
+    }
+    return { workspaces: 1 };
+  }
 
   const main = await createWorkspace(owner, dataset.main, log);
   const second = await createWorkspace(owner, dataset.second, log);

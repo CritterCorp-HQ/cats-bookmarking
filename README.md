@@ -14,7 +14,7 @@ engine and AI tagging) or not self-hosted (Raindrop.io). CATS is one container p
 It is private by default and can be shared with a household or a small team through collections
 with roles and invitations. More in [docs/vision.md](docs/vision.md).
 
-**Status:** planned work and bugs live in the [issue tracker](https://github.com/CritterCorp-HQ/cats-bookmarking/issues);
+**Status:** planned work and bugs live as work items in Leeroy (the app's area, see `CLAUDE.md`);
 how we work: [development.md](docs/development.md#workflow).
 
 ## Quick start (Docker)
@@ -46,3 +46,9 @@ More in [docs/development.md](docs/development.md).
 
 Everything lives in [`docs/`](docs/README.md): vision and requirements, architecture, platform,
 operations, and architecture decision records.
+
+## License
+
+[GNU Affero General Public License v3.0 or later](LICENSE): use, change and run it, also
+commercially; whoever runs a modified version for others offers them its source. Contributions are
+accepted under the same license. Why: [ADR 0033](docs/adr/0033-license-agpl.md).
