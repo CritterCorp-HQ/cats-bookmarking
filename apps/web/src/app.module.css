@@ -62,3 +62,6 @@
 .tag:hover {
   --tag-fill: var(--cc-cats);
 }
+.footer {
+  border-top: var(--cc-rule);
+}

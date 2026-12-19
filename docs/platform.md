@@ -108,3 +108,10 @@ days and are consumed by one atomic `UPDATE` (`accepted_at` / `accepted_by`), so
 even if used concurrently. Opening a link lets a new person sign up (it is the only way to create
 an account after the first) or lets a logged-in user join. Already being a member keeps the higher
 role.
+
+## Footer
+
+Every page, signed in or not, ends with a footer (`apps/web/src/footer.tsx`): a link to the app's
+source code on GitHub (`REPOSITORY_URL`) and the running version, read from `/api/health`, so a bug
+report can name it. The footer is the one place for such links; a link to the CritterCorp website
+goes there too.

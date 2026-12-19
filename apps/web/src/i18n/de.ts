@@ -14,6 +14,10 @@ export const de = {
     tagline: "CATS hat all deine Lesezeichen übernommen.",
     language: "Sprache",
   },
+  footer: {
+    source: "Quellcode auf GitHub",
+    version: "Version {{version}}",
+  },
   nav: {
     system: "System",
     users: "Benutzer",
