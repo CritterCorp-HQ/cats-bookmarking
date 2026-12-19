@@ -113,5 +113,5 @@ role.
 
 Every page, signed in or not, ends with a footer (`apps/web/src/footer.tsx`): a link to the app's
 source code on GitHub (`REPOSITORY_URL`) and the running version, read from `/api/health`, so a bug
-report can name it. The footer is the one place for such links; a link to the CritterCorp website
-goes there too.
+report can name it. It also says "Part of CritterCorp" with a link to the CritterCorp website
+(`CRITTERCORP_URL`).

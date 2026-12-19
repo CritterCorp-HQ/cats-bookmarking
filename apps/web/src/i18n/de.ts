@@ -15,6 +15,7 @@ export const de = {
     language: "Sprache",
   },
   footer: {
+    crittercorp: "Teil von CritterCorp",
     source: "Quellcode auf GitHub",
     version: "Version {{version}}",
   },

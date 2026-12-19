@@ -14,6 +14,7 @@ export const en: Translation = {
     language: "Language",
   },
   footer: {
+    crittercorp: "Part of CritterCorp",
     source: "Source code on GitHub",
     version: "Version {{version}}",
   },
