@@ -44,6 +44,7 @@ import styles from "./app.module.css";
 import drop from "./assets/illustrations/drop.png";
 import login from "./assets/illustrations/login.png";
 import missing from "./assets/illustrations/not-found.png";
+import { Footer } from "./footer.tsx";
 import { LanguageMenu, LanguageSubMenu } from "./language-menu.tsx";
 import { readLastWorkspace, rememberWorkspace } from "./last-workspace.ts";
 import { queryClient } from "./query-client.ts";
@@ -120,6 +121,7 @@ function PublicLayout() {
       <Scene art={dropPage ? drop : login}>
         <Outlet />
       </Scene>
+      <Footer />
     </Box>
   );
 }
@@ -337,6 +339,7 @@ function AppLayout() {
       )}
       <AppShell.Main>
         <Outlet />
+        <Footer />
       </AppShell.Main>
     </AppShell>
   );

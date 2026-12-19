@@ -13,6 +13,10 @@ export const en: Translation = {
     tagline: "CATS has taken all your bookmarks.",
     language: "Language",
   },
+  footer: {
+    source: "Source code on GitHub",
+    version: "Version {{version}}",
+  },
   nav: {
     system: "System",
     users: "Users",
